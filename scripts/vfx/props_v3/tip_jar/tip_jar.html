@@ -1,0 +1,202 @@
+<!doctype html>
+<!-- Props v3 · TIP JAR · INK look (Kai 2026-12-13: "that jar is EPIC!!" = research/assets/gpt-refs/INK_tip_jar_LOVED.webp).
+     The jar layer IS Kai's GPT image, cut out by cutout.py here (cream -> transparent, glass grey -> see-through, shadow on its own layer).
+     An ACTOR with states: arrival (drops in, lands, settles) -> reaction (SHAKES on a real event in the footage, comic action ticks;
+     everyone expects money) -> a MOTH (same ink style) flutters out of the empty jar on a wobbly path -> optional STILL UNPAID stamp.
+     Text on top: hand-lettered fine print on the glass + small "COACH UNIVERSE · PARODY" under the jar (spec V4).
+     Run `python3 -I cutout.py` once first (jar_ink.png, jar_shadow.png, jar_box.json are build products, not in git). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #rig, #shadow { position: absolute; left: 0; top: 0; opacity: 0; }
+  #jar { position: absolute; left: 0; top: 0; }
+  #jar img, #shadow img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #jarImg { filter: drop-shadow(3px 0 0 rgba(255,255,255,.9)) drop-shadow(-3px 0 0 rgba(255,255,255,.9)) drop-shadow(0 3px 0 rgba(255,255,255,.9)) drop-shadow(0 -3px 0 rgba(255,255,255,.9)); }
+  #fine { position: absolute; white-space: nowrap; font-family: 'CaveatBrush', cursive; color: #141414; transform-origin: 50% 50%; text-align: center; }
+  #par { position: absolute; white-space: nowrap; text-align: center; font: 800 17px/1 Inter; letter-spacing: .16em; color: #f2f2ee;
+    text-shadow: 0 0 4px #000, 0 0 2px #000, 0 0 1px #000; }
+  #moths, #ticks, #stampHost { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  .moth { position: absolute; left: -75px; top: -60px; width: 150px; height: 120px; opacity: 0; }
+</style></head>
+<body><div class="stage" id="stage">
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+  <div id="shadow"><img src="jar_shadow.png"></div>
+  <div id="rig"><div id="jar"><img id="jarRing" src="jar_ring.png" style="display:none"><img id="jarImg" src="jar_ink.png">
+    <div id="fine" data-p="fine">Tuition: one shoutout</div>
+  </div></div>
+  <div id="par" data-p="parody">COACH UNIVERSE · PARODY</div>
+  <div id="ticks"></div>
+  <div id="stampHost"></div>
+  <div id="moths"></div>
+</div>
+<script>
+// ink moth: thick black brush outline, beige wings, a dark body (wings flap by scaleX per frame)
+const MOTH_SVG = `<svg width="150" height="120" viewBox="-75 -60 150 120" style="overflow:visible"><g filter="url(#ink)">
+  <g class="wl"><path d="M-4 -4 C-18 -40 -60 -50 -68 -24 C-72 -4 -42 10 -4 6 Z" fill="#d9c9a3" stroke="#111" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M-20 -16 C-34 -26 -46 -30 -56 -26" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="-40" cy="-16" r="5" fill="#8a7650"/>
+    <path d="M-4 8 C-30 12 -46 34 -32 44 C-20 50 -8 32 -2 14 Z" fill="#e6d9b8" stroke="#111" stroke-width="6.5" stroke-linejoin="round"/></g>
+  <g class="wr"><path d="M4 -4 C18 -40 60 -50 68 -24 C72 -4 42 10 4 6 Z" fill="#d9c9a3" stroke="#111" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M20 -16 C34 -26 46 -30 56 -26" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="-16" r="5" fill="#8a7650"/>
+    <path d="M4 8 C30 12 46 34 32 44 C20 50 8 32 2 14 Z" fill="#e6d9b8" stroke="#111" stroke-width="6.5" stroke-linejoin="round"/></g>
+  <ellipse cx="0" cy="6" rx="9" ry="27" fill="#6e5a3c" stroke="#111" stroke-width="5.5"/>
+  <path d="M-3 -20 C-9 -36 -16 -44 -24 -48 M3 -20 C9 -36 16 -44 24 -48" stroke="#111" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <circle cx="-4" cy="-16" r="2.6" fill="#fff"/><circle cx="4" cy="-16" r="2.6" fill="#fff"/></g>
+</svg>`;
+
+window.PROP = {
+  dur: 4.0,
+  params: {
+    fine: 'Tuition: one shoutout', parody: 'COACH UNIVERSE · PARODY',
+    jx: 245, jy: 880, jw: 430,                 // jar: bottom-centre x/y on the 1080x1920 frame, jar width in px
+    tIn: 0.12, drop: 1, tShake: 2.0, shakeAmp: 10, tMoth: 0.26,   // tMoth = seconds after the shake
+    moths: 1, mothScale: 1.25, mothDur: 1.6,
+    // flight in px at jw=430 (origin = the jar's mouth, y up negative); a wobble goes on top
+    path: '0,10 34,-60 -24,-118 46,-170 -6,-236 64,-320 30,-470 120,-660',
+    pose0: '', poses: '',
+    stamp: '', tStamp: 3.0, stampSize: 82, stampDY: -150, stampRot: -9, stampW: 330, badgeW: 120, badgeSide: 1, mothPx: 170,
+    tOut: 0 },
+  build(tl, P, U) {
+    const box = JSON.parse(document.body.dataset.box), KIT = !!box.kit;   // KIT = assets/props_ink PNGs (cutout.py --kit)
+    const S = P.jw / (box.jar_x1 - box.jar_x0), W = box.w * S, H = box.h * S, k = P.jw / 430;
+    const cx = (box.jar_x0 + box.jar_x1) / 2 * S, by = box.jar_y1 * S;     // jar bottom-centre inside the layer
+    const rig = document.getElementById('rig'), jar = document.getElementById('jar'), sh = document.getElementById('shadow');
+    for (const el of [rig, jar, sh]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transformOrigin = `${cx}px ${by}px`; }
+    gsap.set([rig, sh], { x: P.jx - cx, y: P.jy - by });
+    // fine print, hand-lettered on the glass under the label (follows the label's slant)
+    const fine = document.getElementById('fine');
+    const fsz = KIT ? 40 : 68, fy = KIT ? 128 : 985;
+    fine.style.fontSize = (fsz * S) + 'px'; fine.style.width = (760 * S) + 'px';
+    fine.style.left = (cx - 380 * S + (KIT ? 0 : 10) * S) + 'px'; fine.style.top = fy * S + 'px'; fine.style.transform = KIT ? 'rotate(-2deg)' : 'rotate(-3.5deg)';
+    if (KIT) {   // white ring png instead of the CSS outline; the fine print goes on the glass above the label, white ink
+      document.getElementById('jarRing').style.display = 'block'; document.getElementById('jarImg').style.filter = 'none';
+      Object.assign(fine.style, { color: '#fff', webkitTextStroke: (5 * S) + 'px #111', paintOrder: 'stroke fill' });
+      // one soft ellipse shadow in code
+      sh.innerHTML = ''; window.__shIn = U.div('', sh, { position: 'absolute', left: (cx - P.jw * 0.62) + 'px', top: (by - 30 * P.jw / 400) + 'px', width: P.jw * 1.24 + 'px',
+        height: 60 * P.jw / 400 + 'px', background: 'radial-gradient(ellipse at 52% 50%, rgba(0,0,0,.62) 0%, rgba(0,0,0,.38) 42%, rgba(0,0,0,0) 70%)' });
+    }
+    const shq = window.__shIn || sh;   // what the drop / shake squash animates
+    // POSES: the whole jar (rig + shadow) can sit at another size/place and glide between them (bottom-centre anchored).
+    // pose0 'jw,jx,jy' = the pose at frame 0; poses 't,dur,jw,jx,jy;...' = glide to that pose. Shake/moth/stamp use the build pose.
+    const poseOf = (a, b, c) => ({ x: b - cx, y: c - by, scale: a / P.jw });
+    if (P.pose0) { const [a, b, c] = String(P.pose0).split(',').map(Number); tl.set([rig, sh], poseOf(a, b, c), 0); }
+    if (P.poses) String(P.poses).split(';').forEach((seg) => { const [t, d, a, b, c] = seg.split(',').map(Number);
+      tl.to([rig, sh], { ...poseOf(a, b, c), duration: d, ease: 'power2.inOut' }, t); });
+    if (KIT) {   // the kit's parody badge, stuck on the jar's lower right corner (it moves with the jar)
+      const b = document.createElement('img'); b.src = 'kit_parody.png';
+      Object.assign(b.style, { position: 'absolute', height: 'auto', width: P.badgeW + 'px', left: (P.badgeSide < 0 ? box.jar_x0 * S - P.badgeW * 0.22 : box.jar_x1 * S - P.badgeW * 0.62) + 'px',
+        top: (box.jar_y1 * S - P.badgeW * 0.62) + 'px', transform: `rotate(${P.badgeSide < 0 ? -8 : 8}deg)`, filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,.45))' });
+      jar.appendChild(b); document.getElementById('par').style.display = 'none';
+    }
+    const par = document.getElementById('par');
+    par.style.left = (P.jx - 300) + 'px'; par.style.width = '600px'; par.style.top = (P.jy + 14) + 'px'; par.style.opacity = 0;
+    // ---- arrival: dropped in from above, lands heavy (squash, a small hop), the shadow snaps tight
+    const t0 = +P.tIn;
+    tl.set(rig, { opacity: 1 }, t0); tl.set(sh, { opacity: 1 }, t0); tl.set(par, { opacity: 1 }, t0 + 0.24);
+    if (+P.drop) {
+      tl.fromTo(jar, { y: -900, rotation: -10 }, { y: 0, rotation: 0, duration: 0.24, ease: 'power3.in', immediateRender: false }, t0);
+      tl.fromTo(shq, { opacity: 0, scaleX: 0.35 }, { opacity: 1, scaleX: 1, duration: 0.24, ease: 'power3.in', immediateRender: false }, t0);
+      const c = t0 + 0.24;
+      tl.to(jar, { scaleY: 0.88, scaleX: 1.08, duration: 0.05, ease: 'power2.out' }, c)
+        .to(jar, { scaleY: 1, scaleX: 1, duration: 0.4, ease: 'elastic.out(1.2, 0.35)' }, c + 0.05);
+      tl.to(jar, { y: -28, duration: 0.09, ease: 'power2.out' }, c + 0.05).to(jar, { y: 0, duration: 0.1, ease: 'power2.in' }, c + 0.14);
+      tl.to(jar, { rotation: 2.5, duration: 0.1 }, c + 0.05).to(jar, { rotation: 0, duration: 0.4, ease: 'elastic.out(1, 0.45)' }, c + 0.15);
+      U.shake(tl, c, { amp: 9, rot: 0.35, dur: 0.22, zoom: 0.012, seed: 11 });
+      U.event('land', c);
+    } else tl.fromTo(rig, { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, t0);
+    // ---- reaction: THE SHAKE (frame-locked to the real event) + comic action ticks. Nothing rattles: it's empty.
+    const ts = +P.tShake, A = +P.shakeAmp;
+    const mouthY = P.jy - (box.jar_y1 - (box.mouth_y ?? 70)) * S;
+    if (ts > 0) {
+      const seq = [-A, A * 0.95, -A * 0.85, A * 0.7, -A * 0.55, A * 0.38, -A * 0.2, 0];
+      seq.forEach((r, i) => tl.to(jar, { rotation: r, x: r * 2.2, duration: i === 0 ? 0.035 : 0.055, ease: 'sine.inOut' }, ts + (i === 0 ? 0 : 0.035 + (i - 1) * 0.055)));
+      tl.to(jar, { y: -24, duration: 0.07, ease: 'power2.out' }, ts).to(jar, { y: 0, duration: 0.11, ease: 'power2.in' }, ts + 0.07)
+        .to(jar, { y: -10, duration: 0.06, ease: 'power2.out' }, ts + 0.18).to(jar, { y: 0, duration: 0.08, ease: 'power2.in' }, ts + 0.24);
+      tl.to(shq, { scaleX: 0.88, opacity: 0.7, duration: 0.07 }, ts).to(shq, { scaleX: 1, opacity: 1, duration: 0.2 }, ts + 0.07);
+      // action ticks: 3 short brush strokes each side of the shoulders (white under-stroke so they read on dark footage)
+      const tk = document.getElementById('ticks');
+      const s = U.svg('svg', { width: 1080, height: 1920, viewBox: '0 0 1080 1920', style: 'position:absolute;left:0;top:0;overflow:visible' }, tk);
+      const gw = U.svg('g', { stroke: '#fff', 'stroke-width': 19 * k, 'stroke-linecap': 'round', fill: 'none' }, s);
+      const g = U.svg('g', { stroke: '#111', 'stroke-width': 10 * k, 'stroke-linecap': 'round', fill: 'none', filter: 'url(#ink)' }, s);
+      const half = P.jw / 2, marks = [];                 // 3 strokes fanning out of each shoulder
+      [-1, 1].forEach((sd) => [[-62, 40], [-32, 52], [-2, 40]].forEach(([ang, L]) => {
+        const a = ang * Math.PI / 180, ox = P.jx + sd * half * 0.8, oy = mouthY + 105 * k;
+        const ux = sd * Math.cos(a), uy = Math.sin(a);
+        const d = `M${(ox + ux * 22 * k).toFixed(1)} ${(oy + uy * 22 * k).toFixed(1)} L${(ox + ux * (22 + L) * k).toFixed(1)} ${(oy + uy * (22 + L) * k).toFixed(1)}`;
+        marks.push(U.svg('path', { d }, gw), U.svg('path', { d }, g));
+      }));
+      tl.set(marks, { opacity: 0 }, 0);
+      tl.fromTo(marks, { opacity: 1, scale: 0.4, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.08, ease: 'back.out(3)', immediateRender: false }, ts);
+      tl.set(marks, { opacity: 0 }, ts + 0.17); tl.set(marks, { opacity: 1 }, ts + 0.21); tl.to(marks, { opacity: 0, duration: 0.12 }, ts + 0.38);
+      U.event('shake', ts);
+    }
+    // ---- the moth: out of the mouth, fluttering, wobbly, gone
+    const host = document.getElementById('moths');
+    const parse = (s) => String(s).split(' ').map((p) => p.split(',').map(Number));
+    const cr = (pts, u) => {   // Catmull-Rom through the waypoints, u 0..1
+      const n = pts.length - 1, f = Math.min(n - 1e-6, Math.max(0, u * n)), i = Math.floor(f), t = f - i;
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+      const c = (a, b, cc, d) => 0.5 * ((2 * b) + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t * t + (-a + 3 * b - 3 * cc + d) * t * t * t);
+      return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
+    };
+    if (ts > 0 && +P.moths >= 1) {
+      const F = { t: ts + +P.tMoth, pts: parse(P.path), ph: 0.3 };
+      const el = U.div('moth', host);
+      let wl, wr, iu, id;
+      if (KIT) {   // the kit moth: swap wings-up / wings-down every 2 frames (both share the body centre)
+        Object.assign(el.style, { left: '0px', top: '0px', width: '0px', height: '0px' });
+        const mk = (src, w) => { const i = document.createElement('img'); i.src = src;
+          Object.assign(i.style, { position: 'absolute', width: w + 'px', left: (-w / 2) + 'px', top: (-w * 0.33) + 'px',
+            filter: 'drop-shadow(0 5px 4px rgba(0,0,0,.45))' }); el.appendChild(i); return i; };
+        iu = mk('kit_wings_up.png', 567 * P.mothPx / 567); id = mk('kit_wings_down.png', 480 * P.mothPx / 567);
+      } else { el.innerHTML = MOTH_SVG; wl = el.querySelector('.wl'); wr = el.querySelector('.wr'); }
+      U.onFrame((t) => {
+        const age = t - F.t, D = +P.mothDur;
+        if (age < 0 || age > D) { el.style.opacity = 0; return; }
+        const u = Math.pow(age / D, 0.85), p = cr(F.pts, u), wob = Math.min(1, age / 0.18);
+        const wx = (34 * Math.sin(2 * Math.PI * 2.1 * age + F.ph) + 12 * Math.sin(2 * Math.PI * 5.3 * age + F.ph * 2)) * wob;
+        const wy = (20 * Math.sin(2 * Math.PI * 3.4 * age + F.ph * 1.3) + 8 * Math.sin(2 * Math.PI * 7.1 * age)) * wob;
+        const x = P.jx + (p[0] + wx) * k, y = mouthY + (p[1] + wy) * k;
+        const q = cr(F.pts, Math.min(1, u + 0.02));
+        const tilt = 22 * Math.sin(2 * Math.PI * 2.1 * age + F.ph + 1.2) * wob + Math.atan2(q[0] - p[0], -(q[1] - p[1])) * 180 / Math.PI * 0.3;
+        const sc = (0.45 + 0.55 * Math.min(1, age / 0.22)) * +P.mothScale * k;
+        const flap = 0.2 + 0.8 * Math.abs(Math.cos(Math.PI * 6.5 * age + F.ph));
+        el.style.opacity = Math.min(1, age / 0.06);
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg) scale(${sc})`;
+        if (KIT) { const up = Math.floor(t * 30 / 2) % 2 === 0; iu.style.opacity = up ? 1 : 0; id.style.opacity = up ? 0 : 1; }
+        else { wl.setAttribute('transform', `scale(${flap.toFixed(3)} 1)`); wr.setAttribute('transform', `scale(${flap.toFixed(3)} 1)`); }
+      });
+      U.event('moth', F.t);
+    }
+    // ---- the signature stamp (optional), ink style: red block, thick black brush border, white comic caps; SLAMS
+    if (P.stamp) {
+      const host2 = document.getElementById('stampHost'), lines = String(P.stamp).split('|'), fs = +P.stampSize * k;
+      const st = U.div('', host2, { position: 'absolute', left: P.jx + 'px', top: (P.jy + +P.stampDY * k) + 'px', width: '0px', height: '0px' });
+      const inner = U.div('', st, { position: 'absolute', transform: 'translate(-50%,-50%)' });
+      if (KIT) { const i = document.createElement('img'); i.src = 'kit_still_unpaid.png';
+        Object.assign(i.style, { display: 'block', width: P.stampW * k + 'px', filter: 'drop-shadow(6px 9px 3px rgba(0,0,0,.5))' }); inner.appendChild(i); }
+      else {
+      const boxEl = U.div('', inner, { background: '#d62a2a', border: `${9 * k}px solid #111`, borderRadius: `${10 * k}px`,
+        padding: `${12 * k}px ${30 * k}px ${10 * k}px`, boxShadow: `0 0 0 ${5 * k}px #fff, ${10 * k}px ${12 * k}px 0 ${5 * k}px rgba(0,0,0,.55)`,
+        textAlign: 'center', whiteSpace: 'nowrap', filter: 'url(#ink)' });
+      lines.forEach((t) => { const d = U.div('', boxEl, { font: `400 ${fs}px/0.95 Bangers`, color: '#fff', letterSpacing: '.05em', margin: `${2 * k}px 0` });
+        d.style.webkitTextStroke = `${6 * k}px #111`; d.style.paintOrder = 'stroke fill'; d.textContent = t; });
+      }
+      const t2 = +P.tStamp;
+      tl.set(st, { opacity: 0 }, 0);
+      tl.fromTo(st, { opacity: 1, scale: 1.9, rotation: +P.stampRot + 8 }, { scale: 1, rotation: +P.stampRot, duration: 0.12, ease: 'power3.in', immediateRender: false }, t2 - 0.12);
+      tl.to(st, { scale: 0.94, duration: 0.04 }, t2).to(st, { scale: 1, duration: 0.3, ease: 'elastic.out(1.3,0.4)' }, t2 + 0.04);
+      U.shake(tl, t2, { amp: 24, rot: 1.2, dur: 0.4, zoom: 0.04, seed: 5 });
+      tl.to(jar, { scaleY: 0.95, duration: 0.04 }, t2).to(jar, { scaleY: 1, duration: 0.3, ease: 'elastic.out(1.2,0.4)' }, t2 + 0.04);
+      U.event('stamp', t2);
+    }
+    if (+P.tOut > 0) tl.to([rig, sh, par], { y: '-=1400', duration: 0.3, ease: 'power3.in' }, +P.tOut);
+  },
+};
+// jar_box.json (written by cutout.py) is read synchronously before PropKit mounts
+(function () { const x = new XMLHttpRequest(); x.open('GET', 'jar_box.json', false); x.send(); document.body.dataset.box = x.responseText; })();
+</script></body></html>

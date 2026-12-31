@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Props v2 · Coach Accounts Receivable invoice · direction LOUD: comic invoice panel, the REAL date slams in on a yellow
+     strip, UNPAID! burst slam on a real sound hit. 3 hits. Our own design. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #pn { left: 26px; top: 470px; width: 560px; height: 560px; }
+  .card { position: absolute; inset: 0; background: #fff; border: 11px solid #000; box-shadow: 18px 20px 0 #000; overflow: hidden; }
+  .card .dots { position: absolute; inset: 0; --dot: rgba(255,60,0,.20); --ds: 16px; -webkit-mask: linear-gradient(200deg, transparent 20%, #000 90%); }
+  .hd { left: 0; right: 0; top: 0; height: 150px; background: #000; color: #fff; }
+  .hd .t { position: absolute; left: 26px; top: 14px; font-size: 118px; color: var(--loud-yel); }
+  .hd .s { position: absolute; right: 26px; top: 30px; font: 900 20px/1.35 Inter; letter-spacing: .16em; text-align: right; }
+  .q { left: 26px; font: 900 20px/1 Inter; letter-spacing: .14em; color: #000; opacity: .7; }
+  .a { left: 26px; color: #000; white-space: nowrap; }
+  .fineL { left: 26px; right: 26px; top: 496px; font: 800 15px/1.25 Inter; color: #000; }
+  #date { left: 14px; top: 1052px; width: 600px; height: 150px; }
+  #date .b { position: absolute; inset: 0; background: var(--loud-yel); border: 11px solid #000; box-shadow: 14px 16px 0 #000; transform: skewX(-8deg); }
+  #date .w { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font: 400 112px/1 Anton; color: #000; }
+  #un { left: 0; top: 1196px; width: 640px; height: 300px; }
+  #un .w { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 176px; white-space: nowrap; color: #fff; --sw: 20px; }
+</style></head>
+<body><div class="stage">
+  <div id="fxback" class="abs" style="inset:0"></div>
+  <div class="holder" id="pn">
+    <div class="card" id="card"><div class="dots halftone"></div>
+      <div class="abs hd"><div class="t loud" data-p="title">INVOICE</div><div class="s">COACH<br>ACCOUNTS<br>RECEIVABLE</div></div>
+      <div class="abs q" style="top:178px">BILL TO</div><div class="abs a comic" style="top:204px;font-size:86px" data-p="billTo">LEBRON JAMES</div>
+      <div class="abs q" style="top:296px">FOR</div><div class="abs a comic" style="top:320px;font-size:60px" data-p="item">1 SHOOTING LESSON</div>
+      <div class="abs q" style="top:394px">TOTAL DUE</div><div class="abs a comic" style="top:418px;font-size:86px;color:#ff1f2d" data-p="total">1 SHOUTOUT</div>
+      <div class="abs fineL" data-p="fine">Interest accrues per fadeaway made with this lesson. Lesson posted by @coachhandle, 1.0M views.</div>
+    </div>
+  </div>
+  <div class="abs" id="date"><div class="b"></div><div class="w"><span data-p="date">NOV 20, 2022</span></div></div>
+  <div class="abs" id="un"><div class="w loud outline" data-p="unpaid">UNPAID!</div></div>
+</div>
+<script>
+window.PROP = {
+  dur: 3.7,
+  params: { title: 'INVOICE', billTo: 'LEBRON JAMES', item: '1 SHOOTING LESSON', total: '1 SHOUTOUT', date: 'NOV 20, 2022', unpaid: 'UNPAID!',
+    fine: 'Interest accrues per fadeaway made with this lesson. Lesson posted by @coachhandle, 1.0M views.', tIn: 1.06, tDate: 1.75, tUn: 2.70 },
+  build(tl, P, U) {
+    const pn = document.getElementById('pn'), card = document.getElementById('card'), dt = document.getElementById('date'), un = document.getElementById('un');
+    document.querySelectorAll('.a').forEach((e) => U.fit(e, 500));
+    const fx = document.getElementById('fxback');
+    const burst = U.burst(fx, { x: -30, y: 1120, w: 700, h: 440, n: 16, fill: '#ff1f2d', sw: 12, inner: 0.66 });
+    const sl = U.speedLines(fx, { cx: 310, cy: 1340, n: 56, r0: 330, r1: 720, color: '#fff', width: 0.012 });
+    tl.set(burst, { autoAlpha: 0, transformOrigin: '50% 50%' }, 0);
+    // HIT 1
+    tl.set(pn, { autoAlpha: 1 }, P.tIn);
+    tl.fromTo(pn, { x: -760, rotation: -22, scale: 1.2 }, { x: 0, rotation: -4, scale: 1, duration: 0.14, ease: 'power4.in' }, P.tIn);
+    const c1 = P.tIn + 0.14;
+    tl.to(pn, { rotation: -6, duration: 0.06 }, c1).to(pn, { rotation: -4, duration: 0.4, ease: 'elastic.out(1.2, 0.4)' }, c1 + 0.06);
+    U.impact(tl, card, c1, 2); U.shake(tl, c1, { amp: 20, rot: 0.9, dur: 0.3, zoom: 0.03, seed: 3 });
+    // HIT 2: the real date slams on its yellow strip
+    tl.set(dt, { autoAlpha: 0 }, 0); tl.set(dt, { autoAlpha: 1 }, P.tDate);
+    tl.fromTo(dt, { scale: 2.6, rotation: 6 }, { scale: 1, rotation: -5, duration: 0.11, ease: 'power4.in' }, P.tDate);
+    const c2 = P.tDate + 0.11;
+    tl.to(dt, { scale: 1.06, duration: 0.05 }, c2).to(dt, { scale: 1, duration: 0.35, ease: 'elastic.out(1.3, 0.35)' }, c2 + 0.05);
+    U.shake(tl, c2, { amp: 16, rot: 0.7, dur: 0.24, zoom: 0.02, seed: 8 });
+    // HIT 3: UNPAID! burst slam (on "King!")
+    tl.set(un, { autoAlpha: 0 }, 0); tl.set(un, { autoAlpha: 1 }, P.tUn);
+    tl.fromTo(un, { scale: 3, rotation: 3 }, { scale: 1, rotation: -9, duration: 0.11, ease: 'power4.in' }, P.tUn);
+    const c3 = P.tUn + 0.11;
+    tl.to(un, { scale: 1.08, duration: 0.05 }, c3).to(un, { scale: 1, duration: 0.4, ease: 'elastic.out(1.3, 0.35)' }, c3 + 0.05);
+    tl.set(burst, { autoAlpha: 1 }, c3);
+    tl.fromTo(burst, { scale: 0.3, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.16, ease: 'power3.out' }, c3);
+    U.impact(tl, un, c3, 2); U.shake(tl, c3, { amp: 34, rot: 1.6, dur: 0.45, zoom: 0.05, seed: 5 }); U.flash(tl, c3, 0.3, 0.12);
+    tl.fromTo(sl, { opacity: 0 }, { opacity: 0.9, duration: 0.01 }, c3).to(sl, { opacity: 0, duration: 0.3 }, c3 + 0.16);
+    tl.to([pn, dt, un, burst], { y: '-=7', duration: window.PROP.dur - c3 - 0.35, ease: 'none' }, c3 + 0.35);
+  },
+};
+</script></body></html>

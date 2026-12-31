@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Props v3 · the COACH SIGNATURE STAMP (one motion language for every business ending: NO EXTRA STOPS · DELIVERED ✓ ·
+     CASE CLOSED · STILL UNPAID). INK look (research/assets/gpt-refs/INK_style_kit_LOVED.webp, "stamp set"): coloured rubber
+     ink with texture, condensed bold caps, a double border, a thin black ink rim so it reads on any footage.
+     Motion = PropKit U.stamp + U.slam (block shadow comes down, SLAM, ink bleeds, camera shake). Frame-lock `t` to the cause.
+     IMAGE MODE (preferred): --set img=/assets/stamp_no_extra_stops.png (the ink prop kit, assets/props_ink, PROP_ASSETS) with
+     the SAME slam motion; w = display width (keep <= the PNG width). TEXT MODE (no img): drawn with U.stamp.
+     Render: node ../../props_v2/render.js --dir . --prop coach_stamp --set text='NO EXTRA|STOPS' --set t=0.2 --out DIR -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/lib/props.css">
+<script src="/vendor/gsap.min.js"></script><script src="/lib/props.js"></script>
+<style>
+  #host { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  .stamp.inkrim { mix-blend-mode: normal !important; }
+</style></head>
+<body><div class="stage"><div id="host"></div></div>
+<script>
+window.PROP = {
+  dur: 1.5,
+  params: { img: '', text: 'NO EXTRA|STOPS', mark: '',          // '|' = new line; mark: 'check' | 'cross' | '' (drawn after the last line)
+            color: '#1f9e45', x: 540, y: 820, w: 640, h: 0, size: 118, rot: -9, t: 0.15,
+            rim: 4, speckle: 0.25, amp: 26, flash: 0.12, font: 'Anton' },
+  build(tl, P, U) {
+    if (P.img) {   // kit image, same slam: block shadow comes down, SLAM (oversize -> 1, small twist), shake + flash
+      const host = document.getElementById('host'), im = new Image(); im.src = P.img;
+      const w = P.w, h = w * (im.naturalHeight || 600) / (im.naturalWidth || 960);
+      const el = U.div('abs', host, { left: P.x - w / 2 + 'px', top: P.y - h / 2 + 'px', width: w + 'px', height: h + 'px', opacity: 0,
+        filter: 'drop-shadow(6px 9px 0 rgba(0,0,0,.35))' });
+      im.style.width = '100%'; el.appendChild(im);
+      const sh = U.div('abs', host, { left: P.x - w / 2 - 20 + 'px', top: P.y - h / 2 - 20 + 'px', width: w + 40 + 'px', height: h + 40 + 'px',
+        background: 'rgba(0,0,0,.55)', borderRadius: '28px', filter: 'blur(26px)', opacity: 0, transform: `rotate(${P.rot}deg)` });
+      const t = +P.t;
+      tl.fromTo(sh, { opacity: 0, scale: 1.7 }, { opacity: 0.55, scale: 1.04, duration: 0.14, ease: 'power3.in', immediateRender: false }, t - 0.14);
+      tl.set(sh, { opacity: 0 }, t);
+      tl.set(el, { opacity: 1 }, t);
+      tl.fromTo(el, { scale: 1.16, rotation: P.rot + 3 }, { scale: 1, rotation: P.rot, duration: 0.10, ease: 'power2.out', immediateRender: false }, t);
+      gsap.set(el, { rotation: P.rot });
+      U.shake(tl, t, { amp: P.amp, rot: 1.4, dur: 0.45, zoom: 0.045, seed: 5 });
+      if (P.flash) U.flash(tl, t, P.flash, 0.10);
+      U.event('stamp', t);
+      return;
+    }
+    // auto-fit: shrink the type until the widest line (+ the mark) fits inside the border
+    const raw = String(P.text).split('|');
+    const ms = U.svg('svg', { width: 10, height: 10, style: 'position:absolute;left:-9999px' }, document.body);
+    const mt = U.svg('text', { 'font-family': P.font, 'letter-spacing': 3 }, ms);
+    const lw = (t, z) => { mt.setAttribute('font-size', z); mt.textContent = t; return mt.getComputedTextLength(); };
+    let size = P.size;
+    const need = (z) => Math.max(...raw.map((t, i) => lw(t, z) + (P.mark && i === raw.length - 1 ? z * 1.08 : 0)));
+    while (need(size) > P.w - 90 && size > 30) size -= 2;
+    const lines = raw.map((t) => ({ t, size, ls: 3, font: P.font }));
+    const mk = P.mark ? size * 0.9 : 0;
+    const w = P.w, h = P.h || Math.round(lines.length * size * 1.0 + 86);
+    if (mk) lines[lines.length - 1].t += '  ';          // room for the mark
+    const st = U.stamp(document.getElementById('host'), { x: P.x - w / 2, y: P.y - h / 2, w, h, rot: P.rot, lines, color: P.color,
+      seed: 23, rough: 4, speckle: P.speckle, patchy: 0.15, border: 12, radius: 22, opacity: 1 });
+    st.el.classList.add('inkrim');
+    if (P.rim) { const r = P.rim, k = '#141216';
+      st.el.style.filter = `drop-shadow(${r}px 0 0 ${k}) drop-shadow(-${r}px 0 0 ${k}) drop-shadow(0 ${r}px 0 ${k}) drop-shadow(0 -${r}px 0 ${k}) drop-shadow(5px 7px 0 rgba(0,0,0,.35))`; }
+    if (mk) {   // a bold brush check / cross in the same ink, inside the stamp's own filter group
+      const g = st.el.querySelector('g'), all = g.querySelectorAll('text'), tx = all[all.length - 1];
+      const len = lw(tx.textContent, size), gap = size * 0.18, x0 = w / 2 - (len + gap + mk) / 2;
+      tx.setAttribute("x", x0 + len / 2);
+      const s = mk / 2, cx = x0 + len + gap + s, cy = +tx.getAttribute('y') - size * 0.36;
+      const d = P.mark === 'check' ? `M${cx - s * 0.9} ${cy} L${cx - s * 0.25} ${cy + s * 0.65} L${cx + s} ${cy - s * 0.8}`
+                                   : `M${cx - s * 0.7} ${cy - s * 0.7} L${cx + s * 0.7} ${cy + s * 0.7} M${cx + s * 0.7} ${cy - s * 0.7} L${cx - s * 0.7} ${cy + s * 0.7}`;
+      U.svg('path', { d, fill: 'none', 'stroke-width': size * 0.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    }
+    U.slam(tl, st, +P.t, { amp: P.amp, flash: P.flash });
+    U.event('stamp', +P.t);
+  },
+};
+</script></body></html>

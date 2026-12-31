@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Props v2 · Coach Ankle Insurance claim form · direction REAL OBJECT: security-pattern form, typewriter fields, a polaroid
+     "Exhibit A" paper-clipped on, pen tick on PRE-EXISTING CONDITION, CLAIM DENIED stamp slam. Fictional insurer, our design.
+     Optional asset: P.photo = /assets/<file>.jpg (a still of the fall for the polaroid; render with PROP_ASSETS=dir). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #cf { left: 36px; top: 360px; width: 572px; height: 930px; border-radius: 6px; }
+  #cf .paper { --paper: #f4f6ef; border-radius: 6px; }
+  .logo { left: 34px; top: 30px; display: flex; gap: 14px; align-items: center; }
+  .logo .n { font: 900 40px/1 Inter; color: #0e5b3a; letter-spacing: -.01em; }
+  .logo .n small { display: block; font: 800 15px/1 Inter; letter-spacing: .28em; color: #0e5b3a; opacity: .8; margin-bottom: 6px; }
+  .formno { left: 36px; top: 112px; font: 700 18px/1 'Courier Prime'; color: #2a3a30; }
+  .f { position: absolute; left: 34px; right: 34px; border-bottom: 2px solid rgba(14,91,58,.45); }
+  .f .k { font: 800 14px/1 Inter; letter-spacing: .16em; color: #0e5b3a; }
+  .f .v { font: 700 36px/1.1 'Courier Prime'; color: #15151a; margin: 8px 0 8px; white-space: nowrap; }
+  .pec { left: 34px; right: 34px; top: 436px; padding: 14px 16px; border: 3px solid #0e5b3a; background: rgba(14,91,58,.06); }
+  .pec .k { font: 900 22px/1 Inter; letter-spacing: .06em; color: #0e5b3a; }
+  .pec .row { display: flex; gap: 14px; align-items: center; margin-top: 12px; font: 800 30px/1 Inter; color: #15151a; }
+  .pec .row i { width: 34px; height: 34px; border: 3px solid #15151a; display: inline-block; flex: none; }
+  .pec .row.dim { opacity: .55; font-size: 22px; } .pec .row.dim i { width: 24px; height: 24px; }
+  #pol { left: 440px; top: 640px; width: 300px; height: 350px; }
+  #pol .paper { --paper: #fbfbf7; border-radius: 3px; }
+  #pol img { position: absolute; left: 20px; top: 20px; width: 260px; height: 260px; object-fit: cover; filter: saturate(.8) contrast(1.05) sepia(.12); }
+  #pol .cap { position: absolute; left: 0; right: 0; top: 286px; text-align: center; font-size: 46px; color: #222; }
+  .clip { left: 564px; top: 606px; width: 46px; height: 120px; }
+</style></head>
+<body><div class="stage">
+  <div class="holder" id="cf">
+    <div class="shadow amb"></div><div class="shadow"></div>
+    <div class="paper" id="paper">
+      <div id="gui"></div>
+      <div class="abs logo"><svg width="62" height="72" viewBox="0 0 62 72"><path d="M31 2 L58 12 V36 C58 54 46 66 31 70 C16 66 4 54 4 36 V12 Z" fill="#0e5b3a"/><path d="M18 38 l9 9 l17 -20" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="n"><small data-p="brandTop">COACH</small><span data-p="brand">ANKLE INSURANCE</span></div></div>
+      <div class="abs formno">CLAIM FORM · No. <span data-p="claimNo">A-0033</span> · <span data-p="date">2018</span></div>
+      <div class="f" style="top:150px"><div class="k">CLAIMANT</div><div class="v" data-p="claimant">W. Johnson #33</div></div>
+      <div class="f" style="top:236px"><div class="k">INCIDENT</div><div class="v" data-p="incident">Crossover by #13</div></div>
+      <div class="f" style="top:322px;border:0"><div class="k">CLAIMANT'S STATEMENT</div><div class="v" id="stmt" data-p="statement">"I slipped."</div></div>
+      <div class="abs pec"><div class="k">PRE-EXISTING CONDITION</div>
+        <div class="row" id="pecrow"><i></i><span data-p="pec">Guarding Harden</span></div>
+        <div class="row dim"><i></i><span data-p="pec2">None</span></div></div>
+      <div class="abs fine" style="left:34px;right:34px;top:842px" data-p="fine">Policy excludes crossovers, step-backs, and any ankle that has guarded #13. "I slipped" is not a medical condition.</div>
+    </div>
+  </div>
+  <div class="holder" id="pol"><div class="shadow"></div>
+    <div class="paper" id="polp"><img id="photo" alt=""><div class="cap hand" data-p="exhibit">Exhibit A</div></div></div>
+  <svg class="abs clip" id="clip" viewBox="0 0 46 120"><path d="M14 108 V22 a9 9 0 0 1 18 0 V96 a5 5 0 0 1 -10 0 V34" fill="none" stroke="#9aa0a8" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 108 V22 a9 9 0 0 1 18 0 V96" fill="none" stroke="#e6e9ee" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>
+</div>
+<script>
+window.PROP = {
+  dur: 3.6,
+  params: { brandTop: 'COACH', brand: 'ANKLE INSURANCE', claimNo: 'A-0033', claimant: 'W. Johnson #33', incident: 'Crossover by #13', date: '2018',
+    statement: '"I slipped."', pec: 'Guarding Harden', pec2: 'None', exhibit: 'Exhibit A', photo: '/assets/ankle_polaroid.jpg',
+    fine: 'Policy excludes crossovers, step-backs, and any ankle that has guarded #13. "I slipped" is not a medical condition.',
+    stamp1: 'CLAIM', stamp2: 'DENIED', tIn: 1.72, tPol: 2.02, tPen: 2.28, tStamp: 2.80 },
+  build(tl, P, U) {
+    const cf = document.getElementById('cf'), paper = document.getElementById('paper');
+    document.getElementById('photo').src = P.photo;
+    U.guilloche(document.getElementById('gui'), { w: 572, h: 930, n: 34, color: '#9ccdb2', opacity: 0.55 });
+    U.paper(paper, { w: 572, h: 930, crumple: 0.5, folds: [[0, 465, 572, 455, 0.035]], seed: 13, edge: '#d6dccb' });
+    U.paper(document.getElementById('polp'), { w: 300, h: 350, crumple: 0.25, grainOpacity: 0.12, seed: 4, sheen: true });
+    U.coffee(paper, { x: 70, y: 880, r: 88, opacity: 0.7, seed: 2 });
+    const st = U.stamp(paper, { x: 34, y: 640, w: 440, h: 196, rot: -6, lines: [{ t: P.stamp1, size: 88 }, { t: P.stamp2, size: 88 }], seed: 41, rough: 6, speckle: 0.8, opacity: 0.93 });
+    const pen = U.svg('svg', { class: 'abs', width: 572, height: 930, viewBox: '0 0 572 930', style: 'left:0;top:0;z-index:4' }, paper);
+    const S = { fill: 'none', stroke: '#1c3a9e', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const tick = U.svg('path', { d: 'M54 516 l12 14 l26 -36', ...S, 'stroke-width': 7 }, pen);
+    const circ = U.svg('path', { d: 'M196 346 C 120 338, 26 358, 34 392 C 44 426, 300 426, 318 390 C 330 362, 250 340, 182 344', ...S, 'stroke-width': 4.5 }, pen);
+    const arrow = U.svg('path', { d: 'M318 372 C 342 352, 372 350, 404 360 M386 342 L406 361 L384 378', ...S, 'stroke-width': 5 }, pen);
+    // motion: the form slaps down, the polaroid is slapped on top, the clip snaps, pen, stamp
+    const c = U.slap(tl, cf, P.tIn, { rot: -3, fromX: -420, fromY: -500, spin: -16, flapFrom: 18, twistFrom: 10, tiltX: 4, tiltY: 6, shakeAmp: 8 });
+    const pol = document.getElementById('pol'), clip = document.getElementById('clip');
+    const c2 = U.slap(tl, pol, P.tPol, { rot: 7, fromX: 300, fromY: -300, spin: 25, dur: 0.16, flapFrom: 14, shakeAmp: 4 });
+    tl.set(clip, { autoAlpha: 0 }, 0); tl.set(clip, { autoAlpha: 1 }, c2 + 0.05);
+    tl.fromTo(clip, { y: -26, rotation: 12 }, { y: 0, rotation: 6, duration: 0.12, ease: 'back.out(3)' }, c2 + 0.05);
+    U.scribble(tl, tick, P.tPen, 0.14);
+    U.scribble(tl, circ, P.tPen + 0.16, 0.24);
+    U.scribble(tl, arrow, P.tPen + 0.40, 0.2);
+    U.slam(tl, st, P.tStamp, { paper, amp: 30, flash: 0.15 });
+    tl.to([cf, pol, clip], { y: '-=8', duration: window.PROP.dur - P.tStamp - 0.3, ease: 'none' }, P.tStamp + 0.3);
+  },
+};
+</script></body></html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- Props v2 · "His ankles filed a police report" · crime scene · direction REAL OBJECT: barrier tape pulled across the frame,
+     a chalk outline around the fallen defender and evidence markers PINNED to the footage (P.track from pin_track.py),
+     the police report slapped on, FILED stamp. Generic police look, no real department marks. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #pinned { left: 0; top: 0; width: 1080px; height: 1920px; }
+  #rp { left: 40px; top: 352px; width: 530px; height: 620px; border-radius: 4px; }
+  #rp .paper { --paper: #f5f3ee; border-radius: 4px; }
+  .band { left: 0; right: 0; top: 0; height: 108px; background: #1d2b4f; color: #fff; }
+  .band .t { position: absolute; left: 104px; top: 22px; font: 900 40px/1 Inter; letter-spacing: .02em; }
+  .band .s { position: absolute; left: 106px; top: 70px; font: 700 17px/1 'Courier Prime'; letter-spacing: .06em; opacity: .85; }
+  .f { position: absolute; left: 32px; right: 32px; border-bottom: 2px solid rgba(29,43,79,.35); }
+  .f .k { font: 800 14px/1 Inter; letter-spacing: .16em; color: #1d2b4f; }
+  .f .v { font: 700 32px/1.1 'Courier Prime'; color: #15151a; margin: 6px 0 6px; white-space: nowrap; }
+  .mk { width: 92px; height: 112px; }
+</style></head>
+<body><div class="stage">
+  <div class="abs" id="pinned">
+    <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920" style="left:0;top:0;overflow:visible">
+      <defs><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="t"/>
+        <feDisplacementMap in="SourceGraphic" in2="t" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="g"/>
+        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -6 0 0 0 4.1" result="ga"/>
+        <feComposite in="d" in2="ga" operator="in"/></filter></defs>
+      <path id="chalkPath" fill="none" stroke="#f4f3ee" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" filter="url(#chalk)" opacity=".95"/>
+    </svg>
+    <div class="abs mk" id="m1"></div><div class="abs mk" id="m2"></div>
+  </div>
+  <div id="tapes"></div>
+  <div class="holder" id="rp">
+    <div class="shadow amb"></div><div class="shadow"></div>
+    <div class="paper" id="paper">
+      <div class="abs band"><svg class="abs" style="left:28px;top:20px" width="64" height="68" viewBox="0 0 64 68"><path d="M32 2 L39 22 L60 22 L43 35 L49 56 L32 44 L15 56 L21 35 L4 22 L25 22 Z" fill="#e9c75a" stroke="#fff" stroke-width="2"/></svg>
+        <div class="t" data-p="title">POLICE REPORT</div><div class="s">CASE No. <span data-p="caseNo">33-13</span></div></div>
+      <div class="f" style="top:126px;height:118px"><div class="k">REPORT FILED BY</div></div>
+      <div class="f" style="top:254px"><div class="k">SUSPECT</div><div class="v" data-p="suspect">#13 · beard</div></div>
+      <div class="f" style="top:334px"><div class="k">WEAPON</div><div class="v" data-p="weapon">Crossover</div></div>
+      <div class="f" style="top:414px"><div class="k">WITNESSES</div><div class="v" data-p="witnesses">19,068</div></div>
+      <div class="abs fine" style="left:32px;right:32px;top:516px" data-p="fine">Witness statements (all 19,068 of them): "Ooooh." Victim's lawyer: "He slipped." Case reviewed in slow motion.</div>
+    </div>
+  </div>
+</div>
+<script>
+window.PROP = {
+  dur: 3.6,
+  params: { title: 'POLICE REPORT', caseNo: '33-13', filedBy: 'HIS ANKLES', suspect: '#13 · beard', weapon: 'Crossover', witnesses: '19,068',
+    fine: 'Witness statements (all 19,068 of them): "Ooooh." Victim\'s lawyer: "He slipped." Case reviewed in slow motion.',
+    tapeA: 'POLICE LINE  ·  DO NOT CROSS  ·  ', tapeB: 'ANKLE CRIME SCENE  ·  DO NOT CROSS  ·  ', stamp: 'FILED',
+    // chalk outline of the fallen defender in REFERENCE-frame px (plate frame 100), hand-traced around the body
+    chalk: 'M1000 912 C 1012 911, 1036 914, 1050 922 C 1064 930, 1073 949, 1082 962 C 1091 975, 1099 950, 1102 1000 C 1105 1050, 1112 1215, 1102 1264 C 1092 1313, 1062 1286, 1042 1294 C 1022 1302, 1005 1305, 982 1310 C 959 1315, 923 1318, 902 1322 C 881 1326, 859 1323, 856 1334 C 853 1345, 873 1369, 884 1390 C 895 1411, 913 1440, 922 1458 C 931 1476, 941 1488, 940 1500 C 939 1512, 930 1527, 918 1532 C 906 1537, 881 1539, 868 1532 C 855 1525, 851 1512, 840 1492 C 829 1472, 817 1437, 804 1412 C 791 1387, 771 1360, 760 1340 C 749 1320, 737 1307, 736 1292 C 735 1277, 742 1260, 756 1250 C 770 1240, 797 1238, 820 1232 C 843 1226, 883 1224, 896 1214 C 909 1204, 898 1184, 898 1170 C 898 1156, 899 1139, 894 1130 C 889 1121, 888 1120, 866 1118 C 844 1116, 790 1118, 760 1118 C 730 1118, 707 1120, 688 1116 C 669 1112, 652 1104, 644 1094 C 636 1084, 635 1068, 642 1058 C 649 1048, 662 1039, 688 1036 C 714 1033, 767 1042, 800 1040 C 833 1038, 862 1031, 886 1024 C 910 1017, 931 1009, 944 998 C 957 987, 957 972, 962 960 C 967 948, 970 934, 976 926 C 982 918, 988 913, 1000 912 Z',
+    m1x: 616, m1y: 1440, m2x: 600, m2y: 1130, track: null,
+    tTapeA: 1.70, tTapeB: 1.84, tChalk: 2.0, tM: 2.32, tIn: 2.58, tStamp: 3.06,
+    // reuse switches (defaults = the 02c test Kai called a BANGER): tapes 0 = no tape, report 0 = no report, markers 0/1/2,
+    // chalkDur, rpX/rpY/rpScale = where the report lands, stamp 'CASE|CLOSED' = 2 lines, stampW/H/Size/X/Y = the stamp box
+    tapes: 1, report: 1, markers: 2, chalkDur: 0.55, rpX: 40, rpY: 352, rpScale: 1,
+    stampW: 210, stampH: 100, stampSize: 66, stampX: 300, stampY: 300 },
+  build(tl, P, U) {
+    const rp = document.getElementById('rp'), paper = document.getElementById('paper');
+    if (P.track) U.pin(document.getElementById('pinned'), P.track);
+    const tapes = document.getElementById('tapes');
+    if (+P.tapes) {
+      const ta = U.tape(tapes, { x1: -60, y1: 250, x2: 1140, y2: 120, h: 104, text: P.tapeA });
+      const tb = U.tape(tapes, { x1: -60, y1: 1690, x2: 1140, y2: 1590, h: 104, text: P.tapeB, offset: -260 });
+      tl.set([ta, tb], { scaleX: 0 }, 0);
+      U.pullTape(tl, ta, P.tTapeA); U.shake(tl, P.tTapeA + 0.16, { amp: 8, rot: 0.3, dur: 0.18, zoom: 0.01, seed: 1 });
+      U.pullTape(tl, tb, P.tTapeB); U.shake(tl, P.tTapeB + 0.16, { amp: 8, rot: 0.3, dur: 0.18, zoom: 0.01, seed: 2 });
+    }
+    // chalk outline drawn on
+    const ch = document.getElementById("chalkPath");
+    if (P.chalk) { ch.setAttribute('d', P.chalk); U.scribble(tl, ch, P.tChalk, +P.chalkDur, 'power1.inOut'); }
+    // evidence markers (tent cards) pop onto the floor
+    const marker = (el, x, y, n, rot) => {
+      el.style.left = (x - 46) + 'px'; el.style.top = (y - 100) + 'px';
+      el.innerHTML = `<svg width="92" height="112" viewBox="0 0 92 112" style="overflow:visible">
+        <ellipse cx="50" cy="104" rx="50" ry="10" fill="rgba(0,0,0,.45)" filter="blur(3px)"/>
+        <path d="M14 104 L30 8 L62 8 L80 104 Z" fill="#c99a00"/><path d="M6 104 L24 10 L68 10 L86 104 Z" fill="#f5c800" stroke="#1a1a1a" stroke-width="3"/>
+        <path d="M24 10 L68 10" stroke="#fff6b0" stroke-width="3"/>
+        <text x="46" y="80" text-anchor="middle" font-family="Anton" font-size="56" fill="#111">${n}</text></svg>`;
+      el.style.transform = `rotate(${rot}deg)`;
+    };
+    const m1 = document.getElementById('m1'), m2 = document.getElementById('m2');
+    marker(m1, P.m1x, P.m1y, '1', -4); marker(m2, P.m2x, P.m2y, '2', 5);
+    tl.set([m1, m2], { autoAlpha: 0 }, 0);
+    [[m1, P.tM], [m2, P.tM + 0.14]].slice(0, +P.markers).forEach(([m, t]) => {
+      tl.set(m, { autoAlpha: 1 }, t);
+      tl.fromTo(m, { y: -90, scaleY: 1.2 }, { y: 0, scaleY: 1, duration: 0.12, ease: 'power3.in', transformOrigin: '50% 100%' }, t);
+      tl.to(m, { scaleY: 0.86, scaleX: 1.1, duration: 0.04 }, t + 0.12).to(m, { scaleY: 1, scaleX: 1, duration: 0.3, ease: 'elastic.out(1.2, 0.4)' }, t + 0.16);
+    });
+    // the report
+    if (!+P.report) return;
+    rp.style.left = P.rpX + 'px'; rp.style.top = P.rpY + 'px';
+    U.paper(paper, { w: 530, h: 620, crumple: 0.55, folds: [[0, 300, 530, 320, 0.04], [265, 0, 280, 620, 0.03]], seed: 21 });
+    const fb = U.div('abs hand', paper, { left: '40px', top: '146px', fontSize: '90px', zIndex: 4, transform: 'rotate(-3deg)' }); fb.textContent = P.filedBy;
+    tl.set(fb, { clipPath: 'inset(-30% 100% -30% -5%)' }, 0);
+    const st = U.stamp(paper, { x: +P.stampX, y: +P.stampY, w: +P.stampW, h: +P.stampH, rot: -12, lines: String(P.stamp).split('|').map((t) => ({ t, size: +P.stampSize })),
+      seed: 51, rough: 5, speckle: 0.8, border: 8, opacity: 0.93 });
+    const c = U.slap(tl, rp, P.tIn, { rot: -3, fromX: -380, fromY: -420, spin: -14, dur: 0.2, flapFrom: 16, twistFrom: 10, tiltX: 4, tiltY: 6, shakeAmp: 8, scale: +P.rpScale });
+    U.write(tl, fb, c + 0.05, 0.34);
+    U.slam(tl, st, P.tStamp, { paper, amp: 24, flash: 0.12 });
+    tl.to(rp, { y: '-=6', duration: window.PROP.dur - P.tStamp - 0.25, ease: 'none' }, P.tStamp + 0.25);
+  },
+};
+</script></body></html>

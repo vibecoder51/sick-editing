@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Props v2 · Coach Accounts Receivable invoice · direction REAL OBJECT: letter-size invoice on bond paper, letterhead,
+     yellow highlighter on the REAL date, red pen, UNPAID stamp slam (time it to a real sound hit). Fictional business. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #iv { left: 26px; top: 560px; width: 540px; height: 900px; border-radius: 3px; }
+  #iv .paper { --paper: #f8f6f0; border-radius: 3px; }
+  .lh { left: 34px; top: 34px; display: flex; gap: 14px; align-items: center; }
+  .lh .n { font: 900 46px/1 Inter; color: #1b1f2a; letter-spacing: -.01em; }
+  .lh .n small { display: block; font: 800 14px/1 Inter; letter-spacing: .26em; color: #c2410c; margin-top: 6px; }
+  .ttl { right: 34px; top: 34px; text-align: right; font: 900 50px/1 Inter; color: #1b1f2a; letter-spacing: .04em; }
+  .ttl small { display: block; font: 700 18px/1.4 'Courier Prime'; letter-spacing: 0; color: #444; }
+  .hr { left: 34px; right: 34px; height: 3px; background: #1b1f2a; }
+  .kv { left: 34px; font: 800 14px/1 Inter; letter-spacing: .16em; color: #6b6f78; }
+  .vv { left: 34px; font: 700 40px/1 'Courier Prime'; color: #15151a; white-space: nowrap; }
+  .row2 { left: 34px; right: 34px; display: flex; justify-content: space-between; font: 700 25px/1.2 'Courier Prime'; color: #15151a; padding-bottom: 10px; border-bottom: 1px dashed rgba(0,0,0,.25); }
+  table { position: absolute; left: 34px; right: 34px; top: 452px; border-collapse: collapse; font: 700 25px/1.2 'Courier Prime'; color: #15151a; width: 472px; }
+  th { font: 800 13px/1 Inter; letter-spacing: .14em; color: #6b6f78; text-align: left; padding: 0 0 10px; border-bottom: 2px solid #1b1f2a; }
+  td { padding: 12px 0; border-bottom: 1px dashed rgba(0,0,0,.25); vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  .tot { left: 34px; right: 34px; top: 626px; display: flex; justify-content: space-between; align-items: baseline; font: 900 28px/1 Inter; color: #15151a; }
+  .tot b { font: 700 34px/1 'Courier Prime'; }
+</style></head>
+<body><div class="stage">
+  <div class="holder" id="iv">
+    <div class="shadow amb"></div><div class="shadow"></div>
+    <div class="paper" id="paper">
+      <div class="abs lh"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="26" fill="#e8590c"/><path d="M3 29h52M29 3v52M10 11c10 10 10 26 0 36M48 11c-10 10-10 26 0 36" stroke="#1b1f2a" stroke-width="3" fill="none"/></svg>
+        <div class="n"><span data-p="brand">COACH</span><small data-p="dept">ACCOUNTS RECEIVABLE</small></div></div>
+      <div class="abs ttl">INVOICE<small>No. <span data-p="no">0023</span></small></div>
+      <div class="abs hr" style="top:124px"></div>
+      <div class="abs kv" style="top:150px">DATE OF LESSON</div>
+      <div class="abs vv" id="date" style="top:174px" data-p="date">NOV 20, 2022</div>
+      <div class="abs kv" style="top:244px">BILL TO</div>
+      <div class="abs vv" style="top:268px" data-p="billTo">LeBron James</div>
+      <div class="abs kv" style="top:338px">TERMS</div>
+      <div class="abs vv" style="top:362px;font-size:28px" data-p="terms">Due on receipt</div>
+      <div class="abs" style="left:34px;right:34px;top:440px;border-bottom:2px solid #1b1f2a;padding-bottom:8px;display:flex;justify-content:space-between" ><span class="kv" style="position:static">DESCRIPTION</span><span class="kv" style="position:static">QTY</span></div>
+      <div class="abs row2" style="top:478px"><span><span data-p="item1">Shooting lesson</span><br><span style="font-size:18px;opacity:.7" data-p="item1b">@coachhandle · 1.0M views</span></span><span data-p="q1">1</span></div>
+      <div class="abs row2" style="top:560px"><span data-p="item2">Late fee (4 years)</span><span data-p="q2">1</span></div>
+      <div class="abs tot"><span>TOTAL DUE</span><b data-p="total">1 shoutout</b></div>
+      <div class="abs fine" style="left:34px;right:34px;top:838px" data-p="fine">Interest accrues per fadeaway made with this lesson. Payment accepted in cash, card, or one (1) shoutout.</div>
+    </div>
+  </div>
+</div>
+<script>
+window.PROP = {
+  dur: 3.7,
+  params: { brand: 'COACH', dept: 'ACCOUNTS RECEIVABLE', no: '0023', date: 'NOV 20, 2022', billTo: 'LeBron James', terms: 'Due on receipt',
+    item1: 'Shooting lesson', item1b: '@coachhandle · 1.0M views', q1: '1', item2: 'Late fee (4 years)', q2: '1', total: '1 shoutout',
+    fine: 'Interest accrues per fadeaway made with this lesson. Payment accepted in cash, card, or one (1) shoutout.',
+    stamp: 'UNPAID', pen: '4 years ago!', tIn: 1.06, tHl: 1.62, tPen: 1.95, tStamp: 2.74 },
+  build(tl, P, U) {
+    const iv = document.getElementById('iv'), paper = document.getElementById('paper');
+    U.paper(paper, { w: 540, h: 900, crumple: 0.5, folds: [[0, 300, 540, 300, 0.035], [0, 600, 540, 600, 0.03]], seed: 31 });   // letter folded in thirds
+    U.coffee(paper, { x: 40, y: 760, r: 84, opacity: 0.7, seed: 6 });
+    const hl = U.highlight(paper, { x: 26, y: 168, w: 330, h: 54, rot: -1.2 });
+    hl.style.zIndex = 1; document.getElementById('date').style.zIndex = 2;
+    const st = U.stamp(paper, { x: 120, y: 676, w: 340, h: 140, rot: -9, lines: [{ t: P.stamp, size: 104 }], seed: 61, rough: 6, speckle: 0.7, opacity: 0.93 });
+    const pen = U.svg('svg', { class: 'abs', width: 540, height: 900, viewBox: '0 0 540 900', style: 'left:0;top:0;z-index:4' }, paper);
+    const S = { fill: 'none', stroke: '#c3121f', 'stroke-width': 5, 'stroke-linecap': 'round' };
+    const ring = U.svg('path', { d: 'M200 168 C 90 156, 10 176, 22 206 C 36 238, 330 240, 352 204 C 366 176, 280 158, 170 164', ...S }, pen);
+    const arr = U.svg('path', { d: 'M396 160 C 386 172, 374 180, 360 186 M372 170 L358 188 L380 196', ...S }, pen);
+    const note = U.div('abs hand', paper, { left: '318px', top: '112px', fontSize: '42px', color: '#c3121f', transform: 'rotate(-6deg)', zIndex: 4 });
+    note.textContent = P.pen;
+    tl.set(note, { clipPath: 'inset(-30% 100% -30% -5%)' }, 0);
+    const c = U.slap(tl, iv, P.tIn, { rot: -4, fromX: -440, fromY: -380, spin: -18, flapFrom: 18, twistFrom: 12, tiltX: 4, tiltY: 7, shakeAmp: 8 });
+    tl.fromTo(hl, { scaleX: 0, transformOrigin: '10px 50%' }, { scaleX: 1, duration: 0.24, ease: 'power2.inOut' }, P.tHl);
+    U.scribble(tl, ring, P.tPen, 0.26);
+    U.write(tl, note, P.tPen + 0.24, 0.32);
+    U.scribble(tl, arr, P.tPen + 0.52, 0.14);
+    U.slam(tl, st, P.tStamp, { paper, amp: 32, flash: 0.15 });
+    tl.to(iv, { y: '-=8', rotation: -4.6, duration: window.PROP.dur - c - 0.6, ease: 'none' }, c + 0.6);
+  },
+};
+</script></body></html>

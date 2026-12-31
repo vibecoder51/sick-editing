@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Props v3 · LIVE PARCEL-TRACKING CARD (Coach Express): ONE object that changes state on the real event frames.
+     Art = the comic-INK prop kit (assets/props_ink: track_out_for_delivery.png -> track_delivery_failed.png ->
+     track_delivered.png; same card, same size). This template adds one soft shadow and the motion:
+     ARRIVAL (slides in, small overshoot) -> REACTION per state change (hard swap ON the event frame + pop squash + light
+     camera jolt; a 'fail' state shakes harder) -> optional EXIT (or let the renderer's whip take it).
+     states = JSON [[img, t, kind], ...]  kind: 'pop' (default) | 'fail' | 'win'. The first state shows on arrival.
+     Render: PROP_ASSETS=<repo>/assets/props_ink node ../../props_v2/render.js --dir . --prop tracking_card --params p.json --out DIR -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/lib/props.css">
+<script src="/vendor/gsap.min.js"></script><script src="/lib/props.js"></script>
+<style>
+  #card { position: absolute; opacity: 0; filter: drop-shadow(0 18px 16px rgba(0,0,0,.45)); }
+  #card img { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; }
+</style></head>
+<body><div class="stage"><div id="card"></div></div>
+<script>
+const J = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+window.PROP = {
+  dur: 3.0,
+  params: { states: [['/assets/track_out_for_delivery.png', 0, 'pop'], ['/assets/track_delivery_failed.png', 1.2, 'fail'],
+                     ['/assets/track_delivered.png', 2.2, 'win']],
+            x: 40, y: 1345, w: 420, aspect: 0.76,      // h = w * aspect (kit cards are 750x570)
+            from: 'left', tIn: 0.05, inDur: 0.28, tOut: '', outDur: 0.27, rot: -2 },
+  build(tl, P, U) {
+    const card = document.getElementById('card'), S = J(P.states), h = P.w * P.aspect;
+    gsap.set(card, { left: P.x, top: P.y, width: P.w, height: h, rotation: P.rot, transformOrigin: '50% 50%' });
+    const ims = S.map(([src]) => { const im = new Image(); im.src = src; card.appendChild(im); return im; });
+    // ARRIVAL
+    const off = P.from === 'top' ? { y: -(P.y + h + 60) } : P.from === 'right' ? { x: 1080 - P.x + 40 } : { x: -(P.x + P.w + 60) };
+    tl.set(card, { opacity: 1 }, P.tIn); tl.set(ims[0], { opacity: 1 }, P.tIn);
+    tl.fromTo(card, { ...off, rotation: P.rot + (P.from === 'top' ? 0 : -8) }, { x: 0, y: 0, rotation: P.rot, duration: P.inDur, ease: 'back.out(1.6)', immediateRender: false }, P.tIn);
+    // REACTIONS: hard swap on the event frame + pop
+    S.forEach(([src, t, kind], i) => {
+      if (i === 0) return;
+      t = +t; U.event('state' + i, t);
+      tl.set(ims[i - 1], { opacity: 0 }, t); tl.set(ims[i], { opacity: 1 }, t);
+      const big = kind === 'fail' ? 1.16 : 1.12;
+      tl.fromTo(card, { scale: big, rotation: P.rot + (kind === 'fail' ? 4 : -3) }, { scale: 1, rotation: P.rot, duration: 0.42, ease: 'elastic.out(1.1, 0.38)', immediateRender: false }, t);
+      U.shake(tl, t, { amp: kind === 'fail' ? 16 : 9, rot: kind === 'fail' ? 0.7 : 0.3, dur: kind === 'fail' ? 0.3 : 0.2, zoom: 0.012, seed: 20 + i });
+    });
+    if (P.tOut !== '') tl.to(card, { ...off, duration: P.outDur, ease: 'power3.in' }, +P.tOut);   // accelerating exit
+  },
+};
+</script></body></html>

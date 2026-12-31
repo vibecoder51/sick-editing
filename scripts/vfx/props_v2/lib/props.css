@@ -1,0 +1,48 @@
+/* Props v2 shared styles. Fonts: local OFL files in scripts/vfx/fonts (licence txt next to each). */
+@font-face { font-family: 'Inter'; font-weight: 900; src: url(/fonts/Inter-Black.otf); }
+@font-face { font-family: 'Inter'; font-weight: 800; src: url(/fonts/Inter-ExtraBold.otf); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(/fonts/Inter-Bold.otf); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(/fonts/Inter-SemiBold.otf); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-style: italic; src: url(/fonts/Inter-SemiBoldItalic.otf); }
+@font-face { font-family: 'Anton'; src: url(/fonts/Anton-Regular.ttf); }
+@font-face { font-family: 'Bangers'; src: url(/fonts/Bangers-Regular.ttf); }
+@font-face { font-family: 'Caveat'; font-weight: 400 700; src: url(/fonts/Caveat-Variable.ttf); }
+@font-face { font-family: 'CaveatBrush'; src: url(/fonts/CaveatBrush-Regular.ttf); }
+@font-face { font-family: 'Courier Prime'; font-weight: 400; src: url(/fonts/CourierPrime-Regular.ttf); }
+@font-face { font-family: 'Courier Prime'; font-weight: 700; src: url(/fonts/CourierPrime-Bold.ttf); }
+
+:root { --ink-blue: #1c3a9e; --ink-red: #c3121f; --stamp-red: #c8102e; --hi-yel: #ffe600; --loud-yel: #ffd400; --loud-red: #ff1f2d; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+body { position: relative; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+
+/* a prop = .holder (position, z-rotation, scale; carries the shadow) > .paper (3D tilt, the object itself) */
+.stage { position: absolute; inset: 0; perspective: 1700px; perspective-origin: 50% 45%; }
+.holder { position: absolute; transform-style: flat; --lift: 0; opacity: 0; visibility: hidden; }
+.holder > .shadow { position: absolute; inset: 0; border-radius: inherit; background: #000;
+  opacity: calc(0.62 - 0.30 * var(--lift));
+  filter: blur(calc(5px + 38px * var(--lift)));
+  transform: translate(calc(10px + 70px * var(--lift)), calc(16px + 110px * var(--lift))) scale(calc(1 + 0.04 * var(--lift))); }
+.holder > .shadow.amb { opacity: calc(0.28 - 0.12 * var(--lift)); filter: blur(calc(28px + 40px * var(--lift)));
+  transform: translate(calc(24px + 70px * var(--lift)), calc(40px + 110px * var(--lift))) scale(1.03); }
+.paper { position: absolute; inset: 0; overflow: hidden; background: var(--paper, #f5f1e6); color: #1d1d22;
+  transform-origin: 50% 0%; backface-visibility: hidden; }
+.paper > .tex, .paper > .sheen { position: absolute; inset: 0; pointer-events: none; }
+.paper > .tex { mix-blend-mode: multiply; z-index: 5; }
+.paper > .sheen { z-index: 6; background: linear-gradient(118deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 38%, rgba(0,0,0,0) 62%, rgba(0,0,0,.10) 100%); }
+.abs { position: absolute; }
+.ink { mix-blend-mode: multiply; }
+.hand { font-family: 'Caveat', cursive; font-weight: 700; color: var(--ink-blue); line-height: 1; white-space: nowrap; }
+.mono { font-family: 'Courier Prime', monospace; }
+.lbl { font: 700 17px/1 'Inter'; letter-spacing: .14em; text-transform: uppercase; opacity: .62; }
+.fine { font: 600 15.5px/1.25 'Inter'; letter-spacing: .01em; opacity: .78; }
+
+/* LOUD kit */
+.loud { font-family: 'Anton', sans-serif; text-transform: uppercase; line-height: .92; letter-spacing: .01em; }
+.comic { font-family: 'Bangers', sans-serif; letter-spacing: .03em; line-height: .95; }
+.outline { -webkit-text-stroke: var(--sw, 10px) #000; paint-order: stroke fill; }
+.panel { border: 9px solid #000; box-shadow: 16px 18px 0 #000; }
+.halftone { background-image: radial-gradient(circle at 50% 50%, var(--dot, rgba(0,0,0,.28)) 34%, transparent 36%);
+  background-size: var(--ds, 18px) var(--ds, 18px); }
+.sticker { filter: drop-shadow(0 0 0 #fff) drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff)
+  drop-shadow(10px 14px 0 rgba(0,0,0,.55)); }

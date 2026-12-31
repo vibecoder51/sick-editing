@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- Props v3 · CRIME SCENE kit (INK comic look) · "incidents, not documents": the court turns into a crime scene.
+     Look = GPT's hand-drawn comic INK kit Kai LOVES (research/assets/gpt-refs/INK_style_kit_LOVED.webp; flat_crime_scene.png
+     for layout; glossy/realistic = "AI slop"): bright yellow tape with a thick black outline, hazard dashes and hand-lettered
+     caps (Bangers), a hand-drawn white BRUSH chalk line that DRAWS ON, yellow numbered evidence cones with a black ink outline
+     and one darker side face, and the Coach signature stamp (U.stamp/U.slam, the same stamp motion as every Coach business:
+     rough red ink, black ink edge). No paper, no realism. chalkDash '30 20' = the flat dashed variant.
+     Every piece is optional and timed by params, so each piece can be frame-locked to a CAUSE in the footage.
+     Render:  node ../../props_v2/render.js --dir . --prop crime_scene --params p.json --out DIR      (see ../README.md) -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #pinned { left: 0; top: 0; width: 1080px; height: 1920px; }
+  .tape3 { position: absolute; background: var(--tape, #ffd21a); overflow: hidden; white-space: nowrap; transform-origin: 0 50%;
+    border-top: var(--bw, 6px) solid var(--ink, #111); border-bottom: var(--bw, 6px) solid var(--ink, #111); }
+  .tape3 .dash { position: absolute; left: 0; right: 0; height: var(--dh, 15px);
+    background: repeating-linear-gradient(115deg, transparent 0 18px, var(--ink, #1d1d1b) 18px 52px, transparent 52px 92px); }
+  .tape3 .dash.top { top: var(--di, 7px); } .tape3 .dash.bot { bottom: var(--di, 7px); }
+  .tape3 .txt { position: absolute; top: 50%; transform: translateY(-46%); font-family: 'Bangers';
+    letter-spacing: .07em; color: var(--ink, #111); line-height: 1; }
+  .cone { position: absolute; transform-origin: 50% 100%; }
+  .stamp.flat { mix-blend-mode: normal !important; }
+  .stamp.inked { filter: drop-shadow(3px 0 0 #111) drop-shadow(-3px 0 0 #111) drop-shadow(0 3px 0 #111) drop-shadow(0 -3px 0 #111); }
+</style></head>
+<body><div class="stage">
+  <div class="abs" id="pinned">
+    <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920" style="left:0;top:0;overflow:visible">
+      <defs><filter id="brush" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="t"/>
+        <feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <mask id="chalkMask" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1480" height="2320">
+        <path id="chalkReveal" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+      <g mask="url(#chalkMask)" filter="url(#brush)"><path id="chalkPath" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="chalkPath2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g>
+    </svg>
+    <div class="abs" id="cones" style="left:0;top:0;width:1080px;height:1920px"></div>
+  </div>
+  <div id="tapes"></div>
+  <div class="abs" id="stampHost" style="left:0;top:0;width:1080px;height:1920px"></div>
+</div>
+<script>
+const J = (v) => (typeof v === 'string' ? (v.trim() ? JSON.parse(v) : null) : v);
+window.PROP = {
+  dur: 3.0,
+  params: {
+    // tapes: [{x1,y1,x2,y2,h,text,t,offset}] (output px; t = when it is pulled across)
+    tapes: [{ x1: -60, y1: 250, x2: 1140, y2: 120, h: 104, text: 'ANKLE CRIME SCENE  ·  DO NOT CROSS  ·  ', t: 0.2 }],
+    tapeColor: '#ffd21a', ink: '#111111', tapeFont: 0.52,
+    // chalk: SVG path in REFERENCE px (the pinned layer follows `track`); drawn on from tChalk over chalkDur s
+    chalk: '', tChalk: 0.4, chalkDur: 0.6, chalkColor: '#f7f6f0', chalkW: 13, chalkDash: '',
+    // markers (evidence cones): [{n, x, y, t, rot}] in reference px, (x, y) = the cone's base centre; coneH = height px
+    markers: [], coneH: 150, coneOutline: 6,
+    // stamp: {text:'CASE|CLOSED', color, x, y (centre), w, h, size, rot, t} or '' = none. The Coach signature stamp.
+    stamp: '',
+    track: null,
+    // KIT mode: use the GPT comic-INK prop kit PNGs (assets/props_ink, Kai: "nailed the style") instead of the drawn pieces.
+    // Render with PROP_ASSETS=<repo>/assets/props_ink and kit: '/assets/'. Tape = T.img (stretched strip, unrolls), cones =
+    // cone_<n>.png (M.img / M.w override, e.g. tag_shoe.png), stamp = S.img (slammed with the same U.slam motion).
+    // Kit pieces get a soft shadow in code; keep them <= ~3x their source size.
+    kit: '', kitShadow: 'drop-shadow(0 10px 12px rgba(0,0,0,.45))',
+  },
+  build(tl, P, U) {
+    if (J(P.track)) U.pin(document.getElementById('pinned'), J(P.track));
+    // ---- tapes: flat, hazard dashes on both edges, spaced bold caps; pulled across and snapped taut
+    const host = document.getElementById('tapes');
+    (J(P.tapes) || []).forEach((T, i) => {
+      if (P.kit) {   // kit strip: stretched to the run, unrolled by a clip from the left, then snaps taut
+        const h = T.h ?? 120, len = Math.hypot(T.x2 - T.x1, T.y2 - T.y1), ang = Math.atan2(T.y2 - T.y1, T.x2 - T.x1) * 180 / Math.PI, t0 = T.t ?? 0.2;
+        const wrap = U.div('abs', host, { left: T.x1 + 'px', top: (T.y1 - h / 2) + 'px', width: len + 'px', height: h + 'px',
+          transformOrigin: '0 50%', transform: `rotate(${ang}deg)`, filter: P.kitShadow });
+        const im = document.createElement('img'); im.src = P.kit + (T.img ?? 'tape_crime_scene.png');
+        Object.assign(im.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }); wrap.appendChild(im);
+        tl.set(wrap, { clipPath: 'inset(-40% 100% -40% 0)' }, 0);
+        tl.to(wrap, { clipPath: 'inset(-40% 0% -40% 0)', duration: 0.16, ease: 'power3.out' }, t0);
+        tl.fromTo(wrap, { rotation: ang + 3 }, { rotation: ang, duration: 0.16, ease: 'power3.out', immediateRender: false }, t0);
+        tl.to(wrap, { y: 10, duration: 0.07, ease: 'power2.out' }, t0 + 0.16).to(wrap, { y: 0, duration: 0.4, ease: 'elastic.out(1.4, 0.3)' }, t0 + 0.23);
+        U.shake(tl, t0 + 0.16, { amp: 8, rot: 0.3, dur: 0.18, zoom: 0.01, seed: 1 + i });
+        U.event('tape' + i, t0 + 0.16);
+        return;
+      }
+      const h = T.h ?? 104, len = Math.hypot(T.x2 - T.x1, T.y2 - T.y1), ang = Math.atan2(T.y2 - T.y1, T.x2 - T.x1) * 180 / Math.PI;
+      const el = U.div('tape3', host, { left: T.x1 + 'px', top: (T.y1 - h / 2) + 'px', width: len + 'px', height: h + 'px',
+        transform: `rotate(${ang}deg)` });
+      Object.entries({ '--tape': P.tapeColor, '--ink': P.ink, '--dh': Math.round(h * 0.13) + 'px', '--di': Math.round(h * 0.03) + 'px',
+        '--bw': Math.round(h * 0.06) + 'px' })
+        .forEach(([k, v]) => el.style.setProperty(k, v));
+      U.div('dash top', el); U.div('dash bot', el);
+      const tx = U.div('txt', el, { left: (T.offset ?? -40) + 'px', fontSize: Math.round(h * P.tapeFont) + 'px' });
+      tx.textContent = Array(10).fill(T.text ?? 'ANKLE CRIME SCENE  ·  DO NOT CROSS  ·  ').join('');
+      el.dataset.ang = ang;
+      tl.set(el, { scaleX: 0 }, 0);
+      U.pullTape(tl, el, T.t ?? 0.2);
+      U.shake(tl, (T.t ?? 0.2) + 0.16, { amp: 8, rot: 0.3, dur: 0.18, zoom: 0.01, seed: 1 + i });
+      U.event('tape' + i, (T.t ?? 0.2) + 0.16);
+    });
+    // ---- chalk outline: dashed off-white line, revealed along the path by a mask (dashes stay put while it draws)
+    if (P.chalk) {
+      const ch = document.getElementById('chalkPath'), rv = document.getElementById('chalkReveal');
+      ch.setAttribute('d', P.chalk); rv.setAttribute('d', P.chalk);
+      ch.setAttribute('stroke', P.chalkColor); ch.setAttribute('stroke-width', P.chalkW); if (P.chalkDash) ch.setAttribute('stroke-dasharray', P.chalkDash);
+      const c2 = document.getElementById('chalkPath2');   // a thinner second pass, offset: the brush's dry edge
+      if (!P.chalkDash) { c2.setAttribute('d', P.chalk); c2.setAttribute('stroke', P.chalkColor); c2.setAttribute('stroke-width', P.chalkW * 0.45);
+        c2.setAttribute('transform', 'translate(4 -3)'); }
+      U.scribble(tl, rv, +P.tChalk, +P.chalkDur, 'power1.inOut');
+      U.event('chalk', +P.tChalk);
+    }
+    // ---- evidence cones: flat trapezoid, darker right side face, big number; they drop in and squash on the floor
+    const cones = document.getElementById('cones'), H = +P.coneH, Wd = H * 0.86, o = +P.coneOutline;
+    (J(P.markers) || []).forEach((M, i) => {
+      let el;
+      if (P.kit) {   // kit PNG (cone_<n>.png or M.img), base centre at (x, y), display width M.w
+        const w = M.w ?? H * 1.0;
+        el = U.div('cone', cones, { left: (M.x - w / 2) + 'px', top: (M.y - (M.h ?? w)) + 'px', width: w + 'px', height: (M.h ?? w) + 'px', filter: P.kitShadow });
+        const im = document.createElement('img'); im.src = P.kit + (M.img ?? `cone_${M.n}.png`);
+        Object.assign(im.style, { position: 'absolute', left: 0, bottom: 0, width: '100%' }); el.appendChild(im);
+      } else {
+      el = U.div('cone', cones, { left: (M.x - Wd / 2) + 'px', top: (M.y - H) + 'px', width: Wd + 'px', height: H + 'px' });
+      el.innerHTML = `<svg width="${Wd}" height="${H}" viewBox="0 0 93 108" style="overflow:visible">
+        <path d="M60 6 L70 6 L92 104 L70 104 Z" fill="#c99300" stroke="${P.ink}" stroke-width="${o}" stroke-linejoin="round"/>
+        <path d="M22 6 L64 6 L74 104 L2 104 Z" fill="#ffd21a" stroke="${P.ink}" stroke-width="${o}" stroke-linejoin="round"/>
+        <text x="38" y="86" text-anchor="middle" font-family="Anton" font-size="64" fill="${P.ink}">${M.n}</text></svg>`;
+      }
+      el.style.transform = `rotate(${M.rot ?? 0}deg)`;
+      tl.set(el, { autoAlpha: 0 }, 0); tl.set(el, { autoAlpha: 1 }, M.t);
+      tl.fromTo(el, { y: -110, scaleY: 1.18 }, { y: 0, scaleY: 1, duration: 0.12, ease: 'power3.in', immediateRender: false }, M.t);
+      tl.to(el, { scaleY: 0.84, scaleX: 1.12, duration: 0.04 }, M.t + 0.12).to(el, { scaleY: 1, scaleX: 1, duration: 0.3, ease: 'elastic.out(1.2, 0.4)' }, M.t + 0.16);
+      U.event('marker' + (M.n ?? M.img), M.t + 0.12);
+    });
+    // ---- the Coach signature stamp (same U.stamp/U.slam motion as every business), flat ink, normal blend on footage
+    const S = J(P.stamp);
+    if (S && P.kit && S.img) {   // kit stamp PNG, slammed with the SAME U.slam motion (shadow block, scale-in, shake, flash)
+      const w = S.w ?? 420, h = w * (S.ar ?? 0.5), host2 = document.getElementById('stampHost'), rot = S.rot ?? -8;
+      const el = U.div('abs', host2, { left: (S.x - w / 2) + 'px', top: (S.y - h / 2) + 'px', width: w + 'px', height: h + 'px',
+        transform: `rotate(${rot}deg)`, opacity: 0, filter: P.kitShadow });
+      const im = document.createElement('img'); im.src = P.kit + S.img; Object.assign(im.style, { width: '100%', height: '100%' }); el.appendChild(im);
+      const sh = U.div('abs', host2, { left: (S.x - w / 2 - 20) + 'px', top: (S.y - h / 2 - 20) + 'px', width: w + 40 + 'px', height: h + 40 + 'px',
+        background: 'rgba(0,0,0,.55)', borderRadius: '24px', filter: 'blur(26px)', opacity: 0, transform: `rotate(${rot}deg)` });
+      const bleed = U.svg('feGaussianBlur', { stdDeviation: 0 }, U.svg('svg', { width: 0, height: 0 }, host2));
+      U.slam(tl, { el, bleed, shadow: sh, rot, opacity: 1 }, +S.t, { amp: S.amp ?? 24, flash: 0.12 });
+      U.event('stamp', +S.t);
+    } else if (S) {
+      const lines = String(S.text).split('|').map((t) => ({ t, size: S.size ?? 70, ls: 2 }));
+      const w = S.w ?? 360, h = S.h ?? (lines.length * (S.size ?? 70) + 70);
+      const st = U.stamp(document.getElementById('stampHost'), { x: S.x - w / 2, y: S.y - h / 2, w, h, rot: S.rot ?? -11, lines,
+        color: S.color ?? '#e3202a', seed: 61, rough: 5, speckle: 0.35, patchy: 0, border: S.border ?? 10, opacity: 1 });
+      st.el.classList.add('flat', 'inked');                                       // normal blend on footage + black ink edge
+      if (S.flat) st.el.querySelector('g').removeAttribute('filter');            // flat: solid ink, no rough edge
+      U.slam(tl, st, +S.t, { amp: S.amp ?? 24, flash: 0.12 });
+      U.event('stamp', +S.t);
+    }
+  },
+};
+</script></body></html>

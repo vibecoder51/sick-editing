@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Props v2 · TRAVEL VIOLATION ticket · direction LOUD. Hazard yellow/black comic ticket, police red/blue edge flashes,
+     3 hits: the smash-in (impact frame), the giant X on TRAVELING, the 4 STEPS slam. Our own design. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="lib/props.css">
+<script src="vendor/gsap.min.js"></script><script src="lib/props.js"></script>
+<style>
+  #tk { left: 446px; top: 300px; width: 580px; height: 970px; }
+  .card { position: absolute; inset: 0; background: #ffe100; border: 11px solid #000; box-shadow: 20px 22px 0 #000; border-radius: 10px; overflow: hidden; }
+  .haz { position: absolute; left: 0; right: 0; height: 54px; background: repeating-linear-gradient(-45deg, #000 0 26px, #ffe100 26px 52px); }
+  .hd { left: 0; right: 0; top: 54px; height: 240px; background: #000; color: #ffe100; text-align: center; }
+  .hd .t { position: absolute; left: 0; right: 0; top: 8px; font-size: 104px; }
+  .hd .s { position: absolute; left: 0; right: 0; top: 200px; font: 900 22px/1 Inter; letter-spacing: .3em; color: #fff; }
+  .ln { left: 34px; right: 34px; font: 900 34px/1 Inter; color: #000; display: flex; align-items: center; gap: 18px; opacity: .55; }
+  .ln i { display: inline-block; width: 40px; height: 40px; border: 6px solid #000; flex: none; }
+  .ln.hot { opacity: 1; }
+  .ln.hot span { font: 400 92px/1 Anton; }
+  .ln.hot i { width: 84px; height: 84px; border-width: 9px; background: #fff; }
+  .fineL { left: 30px; right: 30px; top: 858px; font: 800 14.5px/1.25 Inter; color: #000; }
+  #steps { left: 70px; top: 1300px; width: 940px; height: 214px; }
+  #steps .b { position: absolute; inset: 0; background: var(--loud-red); border: 12px solid #000; box-shadow: 18px 20px 0 #000; transform: skewX(-8deg); }
+  #steps .w { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font-size: 150px; color: #fff; --sw: 18px; line-height: 1; }
+  .siren { position: absolute; top: 0; bottom: 0; width: 230px; opacity: 0; }
+  #sirL { left: 0; background: linear-gradient(90deg, rgba(255,20,40,.7), rgba(255,20,40,0)); }
+  #sirR { right: 0; background: linear-gradient(270deg, rgba(20,90,255,.7), rgba(20,90,255,0)); }
+</style></head>
+<body><div class="stage">
+  <div class="siren" id="sirL"></div><div class="siren" id="sirR"></div>
+  <div id="fxback" class="abs" style="inset:0"></div>
+  <div class="holder" id="tk">
+    <div class="card" id="card">
+      <div class="haz" style="top:0"></div>
+      <div class="abs hd"><div class="t loud" data-p="title">TRAVEL</div><div class="t loud" style="top:122px;font-size:80px" data-p="title2">VIOLATION</div></div>
+      <div class="abs ln" style="top:330px"><i></i><span data-p="v1">EXPIRED METER</span></div>
+      <div class="abs ln" style="top:392px"><i></i><span data-p="v2">DOUBLE PARKING</span></div>
+      <div class="abs ln hot" style="top:458px" id="hot"><i></i><span data-p="v3">TRAVELING</span></div>
+      <div class="abs ln" style="top:590px"><i></i><span data-p="v4">CARRYING</span></div>
+      <div class="abs ln" style="top:652px"><i></i><span data-p="v5">GOALTENDING</span></div>
+      <div class="abs" style="left:34px;top:714px;font:900 24px/1 Inter;letter-spacing:.16em">FINE</div>
+      <div class="abs loud" style="left:34px;top:752px;font-size:92px;color:#000;white-space:nowrap" data-p="fineAmt">NO WHISTLE</div>
+      <div class="abs fineL" data-p="fine">Appeals are reviewed by the refs' union the day after the game. The 3 points still count.</div>
+      <div class="haz" style="bottom:0"></div>
+    </div>
+    <svg class="abs" id="xmark" width="140" height="140" viewBox="0 0 140 140" style="left:18px;top:440px;overflow:visible">
+      <path id="x1" d="M14 12 L128 128" stroke="#ff1f2d" stroke-width="26" stroke-linecap="round" fill="none"/>
+      <path id="x2" d="M128 10 L12 130" stroke="#ff1f2d" stroke-width="26" stroke-linecap="round" fill="none"/></svg>
+  </div>
+  <div class="abs" id="steps"><div class="b"></div><div class="w loud outline"><span data-p="steps">4</span> <span data-p="stepsWord">STEPS</span></div></div>
+</div>
+<script>
+window.PROP = {
+  dur: 3.5,
+  params: { title: 'TRAVEL', title2: 'VIOLATION', v1: 'EXPIRED METER', v2: 'DOUBLE PARKING', v3: 'TRAVELING', v4: 'CARRYING', v5: 'GOALTENDING',
+    fineAmt: 'NO WHISTLE', steps: '4', stepsWord: 'STEPS', fine: "Appeals are reviewed by the refs' union the day after the game. The 3 points still count.",
+    tIn: 1.62, tX: 2.05, tSteps: 2.50 },
+  build(tl, P, U) {
+    const tk = document.getElementById('tk'), card = document.getElementById('card'), steps = document.getElementById('steps');
+    const fx = document.getElementById('fxback');
+    const sl = U.speedLines(fx, { cx: 760, cy: 830, n: 60, r0: 430, r1: 980, color: '#fff', width: 0.010 });
+    const burst = U.burst(fx, { x: 120, y: 1000, w: 1040, h: 820, n: 18, fill: '#ffe100', sw: 12, inner: 0.68 });
+    tl.set(burst, { opacity: 0, transformOrigin: '50% 50%' }, 0);
+    // HIT 1: smash in from above, impact frame, sirens
+    tl.set(tk, { autoAlpha: 1 }, P.tIn);
+    tl.fromTo(tk, { y: -1300, rotation: -18, scale: 1.2 }, { y: 0, rotation: 5, scale: 1, duration: 0.15, ease: 'power4.in' }, P.tIn);
+    const c1 = P.tIn + 0.15;
+    tl.to(tk, { scaleY: 0.94, scaleX: 1.03, duration: 0.04 }, c1).to(tk, { scaleY: 1, scaleX: 1, duration: 0.35, ease: 'elastic.out(1.3, 0.35)' }, c1 + 0.04);
+    U.impact(tl, card, c1, 2);
+    U.shake(tl, c1, { amp: 24, rot: 1.0, dur: 0.32, zoom: 0.03, seed: 2 });
+    tl.fromTo(sl, { opacity: 0 }, { opacity: 0.9, duration: 0.01 }, c1 - 0.03).to(sl, { opacity: 0, duration: 0.25 }, c1 + 0.12);
+    const sir = (t, n) => { for (let i = 0; i < n; i++) { const e = i % 2 ? '#sirR' : '#sirL';
+      tl.fromTo(e, { opacity: 0.95 }, { opacity: 0, duration: 0.16, ease: 'power2.in', immediateRender: false }, t + i * 0.16); } };
+    sir(c1, 4);
+    // HIT 2: the red X slashes into the TRAVELING box
+    const x1 = document.getElementById('x1'), x2 = document.getElementById('x2');
+    U.scribble(tl, x1, P.tX, 0.07, 'power3.in'); U.scribble(tl, x2, P.tX + 0.09, 0.07, 'power3.in');
+    U.shake(tl, P.tX + 0.16, { amp: 12, rot: 0.6, dur: 0.2, zoom: 0.015, seed: 6 });
+    tl.fromTo('#hot span', { scale: 1.25, color: '#ff1f2d' }, { scale: 1, color: '#000', duration: 0.3, ease: 'back.out(3)', transformOrigin: '0% 50%', immediateRender: false }, P.tX + 0.16);
+    // HIT 3: 4 STEPS slams under the ticket, yellow burst, sirens again
+    tl.set(steps, { autoAlpha: 0 }, 0);
+    tl.set(steps, { autoAlpha: 1 }, P.tSteps);
+    tl.fromTo(steps, { scale: 2.6, rotation: 4, y: -80 }, { scale: 1, rotation: -4, y: 0, duration: 0.11, ease: 'power4.in' }, P.tSteps);
+    const c3 = P.tSteps + 0.11;
+    tl.to(steps, { scale: 1.06, duration: 0.05 }, c3).to(steps, { scale: 1, duration: 0.35, ease: 'elastic.out(1.3, 0.35)' }, c3 + 0.05);
+    U.impact(tl, steps, c3, 2);
+    U.shake(tl, c3, { amp: 34, rot: 1.6, dur: 0.45, zoom: 0.05, seed: 7 });
+    U.flash(tl, c3, 0.3, 0.12);
+    tl.fromTo(burst, { opacity: 1, scale: 0.4, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.18, ease: 'power3.out' }, c3);
+    tl.to(burst, { opacity: 0, scale: 1.15, duration: 0.3, ease: 'power2.in' }, c3 + 0.3);
+    sir(c3, 4);
+    tl.to([tk, steps], { y: '-=8', duration: window.PROP.dur - c3 - 0.5, ease: 'none' }, c3 + 0.5);
+  },
+};
+</script></body></html>

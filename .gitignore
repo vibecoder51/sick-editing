@@ -1,0 +1,13 @@
+# footage and renders never go in the repo
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.m4a
+work/
+frames/
+out/
+__pycache__/
+*.pt
+!assets/style-refs/*.mp4
+!final-videos/**

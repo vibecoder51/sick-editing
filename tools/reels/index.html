@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Coach reels</title>
+<meta name="claude:search" content="A private reels-style review feed of short basketball video drafts with per-video keep/fix/kill notes and voice dictation.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/* Plan: 1) app shell = sticky header (brand, Reels/Grid toggle, batch chips) + one full-height view area.
+   2) Reels = vertical scroll-snap list; each reel = black video stage (poster, overlay meta, sound, progress) + feedback panel.
+   3) Phone: panel sits under the video; >= 860px: video column + side panel, centred.
+   4) Grid = 3-column posters grouped by batch with sticky headers; verdict dot on posters with notes.
+   5) Feedback = Keep/Fix/Kill toggle + textarea + mic + Save; status line says where it was saved.
+   6) Tokens in CSS vars for dark (default) and light data-theme; 44px targets; system font stack. */
+:root{
+  --bg:#0b0b0d; --panel:#141418; --raised:#1d1d23; --line:#2a2a33; --text:#f4f4f6; --muted:#a3a3ad;
+  --accent:#ffd23f; --accent-ink:#1a1400; --keep:#ff7a2f; --fix:#3fa7ff; --kill:#ff4d5e;
+  --chip:#1d1d23; --chip-on:#f4f4f6; --chip-on-ink:#0b0b0d; --shadow:0 8px 30px rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+:root[data-theme="light"]{
+  --bg:#f3f3f5; --panel:#ffffff; --raised:#ececf0; --line:#d9d9e0; --text:#141418; --muted:#5d5d68;
+  --accent:#b88700; --accent-ink:#fff; --keep:#d95a10; --fix:#1a73d1; --kill:#d32637;
+  --chip:#e6e6ec; --chip-on:#141418; --chip-on-ink:#fff; --shadow:0 8px 30px rgba(0,0,0,.12);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 10px 0;z-index:5}
+.row1{display:flex;align-items:center;gap:10px;min-height:44px}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.brand b{color:var(--accent)}
+.count{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.seg{display:flex;background:var(--raised);border-radius:12px;padding:3px;flex:none}
+.seg button{border:0;background:transparent;min-height:38px;min-width:64px;padding:0 12px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--chip);min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+.chip small{opacity:.6;font-weight:500;margin-left:4px}
+
+/* views */
+.views{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.view[hidden]{display:none}
+#reels{scroll-snap-type:y mandatory;scrollbar-width:none}
+#reels::-webkit-scrollbar{display:none}
+.msg{padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* one reel */
+.reel{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column}
+.reel[hidden]{display:none}
+.stage{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
+.meta{position:absolute;left:12px;right:64px;bottom:14px;color:#fff;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tags{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.tag{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;text-shadow:none}
+.tag.dur{background:rgba(0,0,0,.45)}
+.tag.v-keep{background:#ff7a2f;color:#1a0a00}.tag.v-fix{background:#3fa7ff;color:#00121f}.tag.v-kill{background:#ff4d5e;color:#1f0004}
+.meta h2{margin:0 0 3px;font-size:17px;line-height:1.25}
+.meta p{margin:0;font-size:14px;opacity:.92}
+.icon-btn{position:absolute;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font-size:19px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sound{top:10px;right:10px}
+.big{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;font-size:30px;pointer-events:none;opacity:0;transition:opacity .2s}
+.reel.paused .big{opacity:1}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18)}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+
+/* feedback panel */
+.panel{flex:none;background:var(--panel);padding:8px 10px 10px;border-top:1px solid var(--line)}
+.pmeta{display:none}
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vbtn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-weight:700;font-size:15px}
+.vbtn[aria-pressed="true"][data-v="keep"]{background:var(--keep);border-color:var(--keep);color:#fff}
+.vbtn[aria-pressed="true"][data-v="fix"]{background:var(--fix);border-color:var(--fix);color:#fff}
+.vbtn[aria-pressed="true"][data-v="kill"]{background:var(--kill);border-color:var(--kill);color:#fff}
+.noterow{display:flex;gap:6px;margin-top:6px;align-items:flex-end}
+.noterow textarea{flex:1;min-width:0;min-height:44px;max-height:110px;resize:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:11px 12px;font:inherit;line-height:1.35}
+.noterow textarea::placeholder{color:var(--muted)}
+.mic{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-size:18px;display:grid;place-items:center}
+.mic[hidden]{display:none}
+.mic.on{background:var(--kill);border-color:var(--kill);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,77,94,.25)}}
+.save{min-height:44px;flex:none;padding:0 16px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:800}
+.save:disabled{opacity:.45;cursor:default}
+.status{min-height:18px;margin-top:5px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.status .ok{color:#3ecf8e;font-weight:700}
+:root[data-theme="light"] .status .ok{color:#14864f}
+.status .err{color:var(--kill);font-weight:700}
+.status .draft{color:var(--accent);font-weight:700}
+
+@media (min-width:860px){
+  .reel{flex-direction:row;justify-content:center;align-items:center;gap:28px;padding:18px}
+  .stage{flex:none;height:100%;aspect-ratio:9/16;border-radius:18px;box-shadow:var(--shadow)}
+  .panel{width:360px;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  .pmeta{display:block;margin-bottom:12px}
+  .pmeta .k{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .pmeta h3{margin:4px 0 6px;font-size:19px;line-height:1.25}
+  .pmeta p{margin:0;color:var(--muted)}
+  .noterow{flex-wrap:wrap}
+  .noterow textarea{flex-basis:100%;min-height:110px;max-height:220px}
+  .noterow .save{flex:1}
+  .hint{display:block !important}
+  .meta h2,.meta p{display:none}
+}
+.count .where{color:var(--muted)}
+@media (max-width:520px){.count .where{display:none}}
+.hint{display:none;margin-top:10px;font-size:12px;color:var(--muted)}
+
+/* grid */
+#grid{padding-bottom:30px}
+.group{max-width:760px;margin:0 auto}
+.gh{position:sticky;top:0;z-index:2;margin:0;padding:12px 12px 10px;font-size:15px;background:var(--bg);display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line)}
+.gh span{font-size:12px;color:var(--muted);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}
+.tile{position:relative;border:0;padding:0;background:#000;aspect-ratio:9/16;overflow:hidden;border-radius:4px;display:block}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .tt{position:absolute;left:0;right:0;bottom:0;padding:22px 6px 6px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:12px;font-weight:600;text-align:left;line-height:1.2}
+.tile .td{display:block;font-weight:500;opacity:.8;font-size:11px;margin-top:2px}
+.dot{position:absolute;top:7px;right:7px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.55)}
+.dot[hidden]{display:none}
+.dot.v-keep{background:#ff7a2f}.dot.v-fix{background:#3fa7ff}.dot.v-kill{background:#ff4d5e}
+.tile[hidden],.group[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--chip-on);color:var(--chip-on-ink);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
+.toast.show{opacity:1}
+
+/* v2 (Kai 2026-12-13): nothing covers the video; a real scrubber with frame steps + time stamp */
+.meta,.shade{display:none!important}
+.pmeta{display:block!important;margin:0 0 6px}
+.pmeta .k{font-size:12px;color:var(--muted)}
+.pmeta h3{margin:2px 0 0;font-size:15px;line-height:1.25}
+.pmeta details{font-size:13px;color:var(--muted)}
+.pmeta summary{cursor:pointer;font-size:12px}
+.scrub{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.scrub button{flex:none;height:34px;min-width:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font-size:14px;font-weight:600;padding:0 8px}
+.scrub input[type=range]{flex:1;min-width:60px;accent-color:var(--accent);height:30px}
+.scrub .tc{flex:none;font:600 13px ui-monospace,Menlo,monospace;min-width:58px;text-align:right}
+.scrub .spd.on{background:var(--accent);color:#000;border-color:transparent}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row1">
+    <div class="brand">Coach <b>reels</b></div>
+    <div class="count" id="count">Loading…</div>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" data-view="reels" aria-pressed="true">Reels</button>
+      <button type="button" data-view="grid" aria-pressed="false">Grid</button>
+    </div>
+  </div>
+  <nav class="chips" id="chips" aria-label="Filter by batch"></nav>
+</header>
+<main class="views">
+  <section id="reels" class="view" aria-label="Reels"><div class="msg">Loading videos…</div></section>
+  <section id="grid" class="view" aria-label="Grid" hidden></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+  const BATCHES = ["FORMULA batch", "HARDEN: two directions", "LAMELO — one video", "LEBRON (v4)"];
+  const VERDICTS = [["keep", "Keep", "🔥"], ["fix", "Fix", "🛠"], ["kill", "Kill", "🗑"]];
+  const LS_KEY = "coach-reels-notes-v1";
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const reelsEl = $("#reels"), gridEl = $("#grid"), chipsEl = $("#chips"), countEl = $("#count");
+
+  const S = {
+    videos: [], notes: {}, view: "reels", filter: "all", muted: true,
+    mode: "pending", db: null, dict: null, notesLoaded: false, active: null
+  };
+  const cards = new Map(); // id -> refs
+
+  let toastT;
+  function toast(t) {
+    const n = $("#toast");
+    n.textContent = t;
+    n.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => n.classList.remove("show"), 2600);
+  }
+  const fmtDur = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function ago(t) {
+    if (!t) return "";
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " h ago";
+    return new Date(t).toLocaleDateString();
+  }
+  const hasNote = n => !!n && (!!n.verdict || !!(n.text && n.text.trim()));
+
+  /* ---------- render ---------- */
+  function renderChips() {
+    chipsEl.textContent = "";
+    const list = [["all", "All", S.videos.length]].concat(
+      BATCHES.map(b => [b, b, S.videos.filter(v => v.batch === b).length]).filter(x => x[2]));
+    for (const [key, label, n] of list) {
+      const b = el("button", "chip", label);
+      b.type = "button";
+      b.dataset.f = key;
+      b.setAttribute("aria-pressed", String(S.filter === key));
+      b.append(el("small", null, String(n)));
+      b.addEventListener("click", () => setFilter(key));
+      chipsEl.append(b);
+    }
+  }
+
+  function renderReels() {
+    reelsEl.textContent = "";
+    for (const v of S.videos) {
+      const sec = el("article", "reel paused");
+      sec.dataset.id = v.id;
+      sec.dataset.batch = v.batch;
+
+      const stage = el("div", "stage");
+      const video = document.createElement("video");
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+      video.preload = "none";
+      video.poster = v.poster;
+      video.setAttribute("aria-label", v.title);
+      const shade = el("div", "shade");
+      const meta = el("div", "meta");
+      const tags = el("div", "tags");
+      const vtag = el("span", "tag");
+      vtag.hidden = true;
+      tags.append(el("span", "tag", v.batch), el("span", "tag dur", fmtDur(v.seconds)), vtag);
+      meta.append(tags, el("h2", null, v.title), el("p", null, v.desc));
+      const big = el("div", "big", "▶");
+      const sound = el("button", "icon-btn sound", "🔇");
+      sound.type = "button";
+      sound.setAttribute("aria-label", "Sound on");
+      const bar = el("div", "bar");
+      const barI = el("i");
+      bar.append(barI);
+      stage.append(video, shade, meta, big, sound, bar);
+
+      const panel = el("div", "panel");
+      const pmeta = el("div", "pmeta");
+      pmeta.append(el("div", "k", v.batch + " · " + fmtDur(v.seconds)), el("h3", null, v.title), el("p", null, v.desc));
+      const vrow = el("div", "verdicts");
+      vrow.setAttribute("role", "group");
+      vrow.setAttribute("aria-label", "Verdict");
+      const vbtns = {};
+      for (const [key, label, emo] of VERDICTS) {
+        const b = el("button", "vbtn", label + " " + emo);
+        b.type = "button";
+        b.dataset.v = key;
+        b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", () => onVerdict(v.id, key));
+        vbtns[key] = b;
+        vrow.append(b);
+      }
+      const nrow = el("div", "noterow");
+      const ta = document.createElement("textarea");
+      ta.rows = 1;
+      ta.placeholder = "What do you feel?";
+      ta.setAttribute("aria-label", "Notes for " + v.title);
+      const mic = el("button", "mic", "🎙");
+      mic.type = "button";
+      mic.hidden = true;
+      mic.setAttribute("aria-label", "Dictate a note");
+      const save = el("button", "save", "Save");
+      save.type = "button";
+      nrow.append(ta, mic, save);
+      const status = el("div", "status");
+      const hint = el("div", "hint", "Tip: ↑ ↓ or J K to move · Space pause · , . one frame · M sound · ⏱+ puts the moment in your note");
+      // scrubber: play/pause, frame back/forward, drag to any moment, time stamp, slow-mo, and "stamp the time into my note"
+      const scrub = el("div", "scrub");
+      const bPlay = el("button", null, "⏯"); bPlay.type = "button"; bPlay.setAttribute("aria-label", "Play or pause");
+      const bBack = el("button", null, "‹ 1f"); bBack.type = "button"; bBack.setAttribute("aria-label", "One frame back");
+      const bFwd = el("button", null, "1f ›"); bFwd.type = "button"; bFwd.setAttribute("aria-label", "One frame forward");
+      const rng = document.createElement("input"); rng.type = "range"; rng.min = "0"; rng.max = String(v.seconds || 20); rng.step = String(1 / 30); rng.value = "0";
+      rng.setAttribute("aria-label", "Seek");
+      const tc = el("span", "tc", "0.00 s");
+      const bSpd = el("button", "spd", "½×"); bSpd.type = "button"; bSpd.setAttribute("aria-label", "Slow motion");
+      const bStamp = el("button", null, "⏱+"); bStamp.type = "button"; bStamp.setAttribute("aria-label", "Put this moment into my note");
+      scrub.append(bPlay, bBack, rng, bFwd, tc, bSpd, bStamp);
+      {
+        const d = document.createElement("details"); const sm = document.createElement("summary"); sm.textContent = "What changed";
+        d.append(sm, el("p", null, v.desc)); pmeta.textContent = ""; pmeta.append(el("div", "k", v.batch + " · " + fmtDur(v.seconds)), el("h3", null, v.title), d);
+      }
+      panel.append(pmeta, scrub, vrow, nrow, status, hint);
+      const ensure = () => { if (S.active !== v.id) activate(v.id); };
+      const showT = () => { tc.textContent = video.currentTime.toFixed(2) + " s"; if (!rng.matches(":active")) rng.value = String(video.currentTime); };
+      const step = d => { ensure(); video.pause(); video.currentTime = Math.max(0, Math.min((video.duration || 99) - 0.01, video.currentTime + d)); showT(); };
+      bPlay.addEventListener("click", () => { ensure(); if (video.paused) playActive(); else video.pause(); });
+      bBack.addEventListener("click", () => step(-1 / 30));
+      bFwd.addEventListener("click", () => step(1 / 30));
+      rng.addEventListener("input", () => { ensure(); video.pause(); video.currentTime = Number(rng.value); tc.textContent = Number(rng.value).toFixed(2) + " s"; });
+      bSpd.addEventListener("click", () => { const slow = video.playbackRate === 1; video.playbackRate = slow ? 0.5 : 1; bSpd.classList.toggle("on", slow); });
+      bStamp.addEventListener("click", () => { const t = "[" + video.currentTime.toFixed(2) + "s] "; ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + t; ta.focus(); c_ref().dirty = true; autosize(ta); patchStatus(v.id); });
+      video.addEventListener("loadedmetadata", () => { rng.max = String(video.duration); });
+      video.addEventListener("timeupdate", showT);
+      video.addEventListener("seeked", showT);
+      const c_ref = () => cards.get(v.id);
+
+      sec.append(stage, panel);
+      reelsEl.append(sec);
+
+      const c = { sec, video, sound, barI, ta, mic, save, status, vbtns, vtag, dirty: false, saving: false, err: false };
+      cards.set(v.id, c);
+
+      stage.addEventListener("click", e => { if (e.target !== sound) onStageTap(v.id); });
+      sound.addEventListener("click", e => { e.stopPropagation(); setMuted(!S.muted); playActive(); });
+      video.addEventListener("timeupdate", () => {
+        if (video.duration) barI.style.width = (100 * video.currentTime / video.duration) + "%";
+      });
+      video.addEventListener("play", () => sec.classList.remove("paused"));
+      video.addEventListener("pause", () => sec.classList.add("paused"));
+      ta.addEventListener("input", () => { c.dirty = true; autosize(ta); patchStatus(v.id); });
+      ta.addEventListener("keydown", e => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onSave(v.id); }
+      });
+      save.addEventListener("click", () => onSave(v.id));
+      mic.addEventListener("click", () => onMic(v.id));
+    }
+  }
+
+  function renderGrid() {
+    gridEl.textContent = "";
+    for (const b of BATCHES) {
+      const vids = S.videos.filter(v => v.batch === b);
+      if (!vids.length) continue;
+      const g = el("section", "group");
+      g.dataset.batch = b;
+      const h = el("h3", "gh", b);
+      h.append(el("span", null, vids.length + " videos"));
+      const tiles = el("div", "tiles");
+      for (const v of vids) {
+        const t = el("button", "tile");
+        t.type = "button";
+        t.setAttribute("aria-label", "Open " + v.title);
+        const img = document.createElement("img");
+        img.src = v.poster;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        const tt = el("span", "tt", v.title);
+        tt.append(el("span", "td", fmtDur(v.seconds)));
+        const dot = el("span", "dot");
+        dot.hidden = true;
+        t.append(img, tt, dot);
+        t.addEventListener("click", () => openInReels(v.id));
+        tiles.append(t);
+        cards.get(v.id).dot = dot;
+      }
+      g.append(h, tiles);
+      gridEl.append(g);
+    }
+  }
+
+  function autosize(ta) {
+    ta.style.height = "auto";
+    ta.style.height = Math.min(ta.scrollHeight + 2, window.innerWidth >= 860 ? 220 : 110) + "px";
+  }
+
+  /* ---------- views & filter ---------- */
+  function setView(view) {
+    S.view = view;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    reelsEl.hidden = view !== "reels";
+    gridEl.hidden = view !== "grid";
+    if (view === "grid") deactivate();
+    else requestAnimationFrame(pickVisible);
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+  function setFilter(f) {
+    S.filter = f;
+    chipsEl.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+    for (const v of S.videos) {
+      const show = f === "all" || v.batch === f;
+      cards.get(v.id).sec.hidden = !show;
+    }
+    gridEl.querySelectorAll(".group").forEach(g => { g.hidden = !(f === "all" || g.dataset.batch === f); });
+    reelsEl.scrollTop = 0;
+    gridEl.scrollTop = 0;
+    if (S.view === "reels") requestAnimationFrame(pickVisible);
+  }
+
+  function openInReels(id) {
+    const c = cards.get(id);
+    if (c.sec.hidden) setFilter("all");
+    setView("reels");
+    reelsEl.scrollTop = c.sec.offsetTop;
+    requestAnimationFrame(() => { reelsEl.scrollTop = c.sec.offsetTop; activate(id); });
+  }
+
+  /* ---------- playback: only the visible video has a src ---------- */
+  function activate(id) {
+    if (S.active === id) { playActive(); return; }
+    deactivate();
+    const v = S.videos.find(x => x.id === id);
+    const c = cards.get(id);
+    if (!v || !c) return;
+    S.active = id;
+    c.video.preload = "auto";
+    c.video.src = v.file;
+    c.video.muted = S.muted;
+    playActive();
+  }
+  function deactivate() {
+    if (!S.active) return;
+    const c = cards.get(S.active);
+    S.active = null;
+    if (!c) return;
+    c.video.pause();
+    c.video.removeAttribute("src");
+    c.video.preload = "none";
+    c.video.load();
+    c.barI.style.width = "0";
+    c.sec.classList.add("paused");
+  }
+  function playActive() {
+    const c = S.active && cards.get(S.active);
+    if (!c) return;
+    c.video.muted = S.muted;
+    const p = c.video.play();
+    if (p && p.catch) p.catch(() => {
+      // autoplay with sound blocked: fall back to muted
+      if (!c.video.muted) { setMuted(true); c.video.play().catch(() => c.sec.classList.add("paused")); }
+      else c.sec.classList.add("paused");
+    });
+  }
+  function setMuted(m) {
+    S.muted = m;
+    for (const c of cards.values()) {
+      c.sound.textContent = m ? "🔇" : "🔊";
+      c.sound.setAttribute("aria-label", m ? "Sound on" : "Sound off");
+    }
+    const c = S.active && cards.get(S.active);
+    if (c) c.video.muted = m;
+  }
+  function onStageTap(id) {
+    if (S.active !== id) { activate(id); return; }
+    const c = cards.get(id);
+    if (S.muted) { setMuted(false); if (c.video.paused) playActive(); return; }
+    if (c.video.paused) playActive(); else c.video.pause();
+  }
+
+  let io;
+  function observe() {
+    io = new IntersectionObserver(entries => {
+      if (S.view !== "reels") return;
+      for (const e of entries) {
+        if (e.isIntersecting && e.intersectionRatio >= 0.6) activate(e.target.dataset.id);
+        else if (S.active === e.target.dataset.id && e.intersectionRatio < 0.25) deactivate();
+      }
+    }, { root: reelsEl, threshold: [0, 0.25, 0.6, 0.9] });
+    for (const c of cards.values()) io.observe(c.sec);
+  }
+  function pickVisible() {
+    if (S.view !== "reels") return;
+    const r = reelsEl.getBoundingClientRect();
+    for (const c of cards.values()) {
+      if (c.sec.hidden) continue;
+      const b = c.sec.getBoundingClientRect();
+      const vis = Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top);
+      if (vis >= 0.6 * r.height) { activate(c.sec.dataset.id); return; }
+    }
+  }
+  function step(dir) {
+    const list = [...cards.values()].filter(c => !c.sec.hidden);
+    const i = list.findIndex(c => c.sec.dataset.id === S.active);
+    const n = list[Math.max(0, Math.min(list.length - 1, (i < 0 ? 0 : i) + dir))];
+    if (n) reelsEl.scrollTo({ top: n.sec.offsetTop, behavior: "smooth" });
+  }
+  document.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT")) return;
+    if (S.view !== "reels" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); step(-1); }
+    else if (e.key === " " && !(t && t.tagName === "BUTTON")) {
+      e.preventDefault();
+      const c = S.active && cards.get(S.active);
+      if (c) { if (c.video.paused) playActive(); else c.video.pause(); }
+    } else if (e.key === "m") { setMuted(!S.muted); playActive(); }
+    else if (e.key === "," || e.key === ".") {
+      const c = S.active && cards.get(S.active);
+      if (c) { e.preventDefault(); c.video.pause(); c.video.currentTime = Math.max(0, c.video.currentTime + (e.key === "," ? -1 : 1) / 30); }
+    }
+  });
+
+  /* ---------- notes ---------- */
+  function patchCount() {
+    const n = S.videos.filter(v => hasNote(S.notes[v.id])).length;
+    let where = "";
+    if (S.mode === "db") where = S.notesLoaded ? " · synced" : " · loading notes…";
+    else if (S.mode === "local") where = " · saved on this device";
+    countEl.textContent = n + " / " + S.videos.length + " reviewed";
+    if (where) countEl.append(el("span", "where", where));
+  }
+  function patchStatus(id) {
+    const c = cards.get(id), n = S.notes[id];
+    c.status.textContent = "";
+    if (c.saving) { c.status.append(el("span", null, "Saving…")); return; }
+    if (c.err) { c.status.append(el("span", "err", "Couldn't save. Tap Save to try again.")); return; }
+    if (c.dirty) { c.status.append(el("span", "draft", "Not saved yet")); return; }
+    if (hasNote(n)) {
+      c.status.append(el("span", "ok", "✓ saved"),
+        el("span", null, (S.mode === "local" ? "on this device · " : "") + ago(n.updated)));
+    }
+  }
+  function patchCard(id) {
+    const c = cards.get(id);
+    if (!c) return;
+    const n = S.notes[id] || null;
+    for (const [k] of VERDICTS) c.vbtns[k].setAttribute("aria-pressed", String(!!n && n.verdict === k));
+    // never overwrite a textarea the user is typing in
+    if (document.activeElement !== c.ta && !c.dirty) {
+      const val = n ? n.text || "" : "";
+      if (c.ta.value !== val) { c.ta.value = val; autosize(c.ta); }
+    }
+    const v = n && n.verdict;
+    c.vtag.hidden = !v;
+    c.vtag.className = "tag" + (v ? " v-" + v : "");
+    if (v) c.vtag.textContent = VERDICTS.find(x => x[0] === v).slice(1).join(" ");
+    if (c.dot) {
+      c.dot.hidden = !hasNote(n);
+      c.dot.className = "dot" + (v ? " v-" + v : "");
+      c.dot.title = hasNote(n) ? (v ? v + " · " : "") + (n.text || "") : "";
+    }
+    patchStatus(id);
+  }
+  const patchAll = () => { for (const v of S.videos) patchCard(v.id); patchCount(); };
+
+  const writing = new Set(), queued = new Map();
+  async function persist(id, data) {
+    if (S.mode === "db" && S.db) {
+      await S.db.doc("notes/" + id).set(data);
+      return;
+    }
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {}; } catch (e) { all = {}; }
+    all[id] = data;
+    localStorage.setItem(LS_KEY, JSON.stringify(all)); // throws if storage is unavailable
+  }
+  async function write(id, data) {
+    S.notes[id] = data; // optimistic
+    const c = cards.get(id);
+    if (writing.has(id)) { queued.set(id, data); return; } // one write at a time per doc
+    writing.add(id);
+    c.saving = true; c.err = false;
+    patchCard(id); patchCount();
+    try {
+      await persist(id, data);
+    } catch (e) {
+      c.err = true;
+      toast(S.mode === "db" ? "Couldn't save that note. Try again." : "This browser blocks storage, so notes can't be kept here.");
+    } finally {
+      writing.delete(id);
+      c.saving = false;
+      patchCard(id);
+      if (queued.has(id)) { const q = queued.get(id); queued.delete(id); write(id, q); }
+    }
+  }
+  function currentData(id, verdict) {
+    const c = cards.get(id);
+    return { verdict: verdict || "", text: c.ta.value.trim(), updated: Date.now() };
+  }
+  function onVerdict(id, key) {
+    const prev = S.notes[id] && S.notes[id].verdict;
+    const c = cards.get(id);
+    const data = currentData(id, prev === key ? "" : key);
+    c.dirty = false;
+    write(id, data);
+  }
+  function onSave(id) {
+    const c = cards.get(id);
+    const prev = S.notes[id];
+    c.dirty = false;
+    write(id, currentData(id, prev && prev.verdict));
+    if (window.innerWidth < 860) c.ta.blur();
+  }
+
+  /* ---------- dictation ---------- */
+  let dictId = null, dictBase = "", dictState = "idle";
+  const join = (a, b) => (a && b ? a.replace(/\s+$/, "") + " " + b.replace(/^\s+/, "") : (a || "") + (b || ""));
+  function paintMics() {
+    for (const [id, c] of cards) {
+      const on = dictId === id && dictState === "listening";
+      c.mic.classList.toggle("on", on);
+      c.mic.setAttribute("aria-label", on ? "Stop dictation" : "Dictate a note");
+      c.mic.setAttribute("aria-pressed", String(on));
+    }
+  }
+  function hideMics() { for (const c of cards.values()) c.mic.hidden = true; }
+  function onMic(id) {
+    const d = S.dict;
+    if (!d) return;
+    if (dictState !== "idle") {
+      const same = dictId === id;
+      (async () => { try { await d.stop(); } catch (e) {} })();
+      if (same) return;
+      toast("Stopped the other note. Tap the mic again.");
+      return;
+    }
+    const c = cards.get(id);
+    dictId = id;
+    dictBase = c.ta.value;
+    let p;
+    try { p = d.start(); } catch (e) { p = Promise.reject(e); } // started directly in the click
+    Promise.resolve(p).catch(err => {
+      const msg = String((err && (err.code || err.message)) || err);
+      if (msg.includes("not_granted")) { hideMics(); toast("Microphone isn't allowed here. You can still type."); }
+      else toast("Dictation didn't start. Try again.");
+      dictState = "idle";
+      paintMics();
+    });
+  }
+  function wireDictation(d) {
+    d.onPartial(({ text }) => {
+      const c = dictId && cards.get(dictId);
+      if (!c) return;
+      c.ta.value = join(dictBase, text || "");
+      autosize(c.ta);
+    });
+    d.onFinal(({ text }) => {
+      const c = dictId && cards.get(dictId);
+      if (!c) return;
+      dictBase = join(dictBase, text || "");
+      c.ta.value = dictBase;
+      c.dirty = true;
+      autosize(c.ta);
+      patchStatus(dictId);
+    });
+    d.onState(({ state }) => {
+      dictState = state === "listening" ? "listening" : (state === "idle" ? "idle" : state);
+      if (dictState === "idle" && dictId) {
+        const c = cards.get(dictId);
+        if (c) { c.ta.value = dictBase; autosize(c.ta); }
+      }
+      paintMics();
+    });
+    for (const c of cards.values()) c.mic.hidden = false;
+  }
+
+  /* ---------- capabilities (after first render) ---------- */
+  function useLocal() {
+    S.mode = "local";
+    try {
+      const all = JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {};
+      for (const [id, n] of Object.entries(all)) {
+        if (n && typeof n === "object") S.notes[id] = { verdict: String(n.verdict || ""), text: String(n.text || ""), updated: +n.updated || 0 };
+      }
+    } catch (e) { /* storage blocked: start empty */ }
+    S.notesLoaded = true;
+    patchAll();
+  }
+  async function resolveCaps() {
+    const cl = window.claude;
+    if (!cl || typeof cl.use !== "function") { useLocal(); return; }
+    const [dbR, dR] = await Promise.allSettled([cl.use("db"), cl.use("dictation")]);
+    const db = dbR.status === "fulfilled" ? dbR.value : null;
+    const d = dR.status === "fulfilled" ? dR.value : null;
+    if (d) { S.dict = d; try { wireDictation(d); } catch (e) { S.dict = null; hideMics(); } }
+    if (!db) { useLocal(); return; }
+    S.db = db;
+    S.mode = "db";
+    patchCount();
+    const timer = setTimeout(() => {
+      if (!S.notesLoaded) { countEl.textContent = "Notes are slow to load…"; toast("Notes are taking a while to load. You can keep watching."); }
+    }, 10000);
+    try {
+      db.collection("notes").onSnapshot(snap => { // subscribed once
+        clearTimeout(timer);
+        const next = {};
+        for (const doc of snap.docs || []) {
+          const x = doc.data() || {};
+          const id = String(doc.id).split("/").pop();
+          next[id] = { verdict: String(x.verdict || ""), text: String(x.text || ""), updated: +x.updated || 0 };
+        }
+        for (const id of writing) if (S.notes[id]) next[id] = S.notes[id];
+        S.notes = next;
+        S.notesLoaded = true;
+        patchAll();
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      useLocal();
+    }
+  }
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    try {
+      const r = await fetch("videos.json");
+      if (!r.ok) throw new Error(r.status);
+      S.videos = await r.json();
+    } catch (e) {
+      reelsEl.textContent = "";
+      reelsEl.append(el("div", "msg", "Couldn't load the video list. Reload to try again."));
+      countEl.textContent = "";
+      return;
+    }
+    renderChips();
+    renderReels();
+    renderGrid();
+    patchAll();
+    observe();
+    requestAnimationFrame(pickVisible);
+    setInterval(() => { for (const v of S.videos) if (!cards.get(v.id).dirty) patchStatus(v.id); }, 60000);
+    resolveCaps();
+  }
+  boot();
+}
+</script>
+</body>
+</html>

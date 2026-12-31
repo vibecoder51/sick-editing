@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Props v3 · PARKING BOOT ("TOO MANY STEPS") · comic INK look (Kai 2026-12-13: ink = LOVED; flat vector / glossy 3D = out).
+     Art = the ink prop kit (assets/props_ink: boot_open.png, boot_closed.png, sfx_clack.png; same angle, top-left aligned).
+     This template animates them and adds ONE soft ellipse shadow, ink action ticks and an optional fine-print tag.
+     States: ARRIVAL (boot_open slams in from the side, settles) -> REACTION at tSnap (swap to boot_closed on the real event
+     frame + impact squash/jolt, camera shake, CLACK!, ticks) -> HOLD (tag pops, slow creep). Exit = the renderer's whip.
+     Render: PROP_ASSETS=<repo>/assets/props_ink node ../../props_v2/render.js --dir . --prop parking_boot --set tSnap=0.4 ... -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/lib/props.css">
+<script src="/vendor/gsap.min.js"></script><script src="/lib/props.js"></script>
+<style>
+  #boot, #clack, #shadow, #tag { position: absolute; opacity: 0; }
+  #clack img { display: block; width: 100%; }
+  #shadow { background: rgba(0,0,0,.55); border-radius: 50%; filter: blur(14px); }
+  #tag { background: #f6efd9; border: 6px solid #141216; border-radius: 12px; padding: 6px 18px 4px; white-space: nowrap;
+         font: 400 40px/1 'CaveatBrush'; color: #141216; filter: url(#wob); box-shadow: 6px 8px 0 rgba(0,0,0,.35); }
+  #ticks { position: absolute; left: 0; top: 0; overflow: visible; }
+</style></head>
+<body><div class="stage">
+  <svg width="0" height="0" style="position:absolute"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+  <div id="shadow"></div>
+  <div id="boot"><img id="openImg" style="position:absolute;left:0;top:0"><img id="bootImg" style="position:absolute;left:0;top:0;opacity:0"></div>
+  <svg id="ticks" width="1080" height="1920" viewBox="0 0 1080 1920" opacity="0"><g id="tk" filter="url(#wob)" stroke="#141216" stroke-linecap="round" fill="none"></g></svg>
+  <div id="tag" data-p="fine">Vehicle: left shoe</div>
+  <div id="clack"><img id="clackImg"></div>
+</div>
+<script>
+window.PROP = {
+  dur: 2.4,
+  params: { open: '/assets/boot_open.png', boot: '/assets/boot_closed.png', clack: '/assets/sfx_clack.png', fine: 'Vehicle: left shoe',
+            x: 560, y: 1215, w: 500,            // CLOSED boot box (px); its height and the open image follow the same scale
+            from: 'right', slide: 0.15, settle: 0.22, tSnap: 0.40, shake: 24,   // the open boot lands at tSnap - settle
+            clackX: 905, clackY: 1065, clackW: 290, clackRot: -4,
+            tagX: 610, tagY: 1345, tagRot: -9, tagT: 0.30,      // tagT: seconds after the snap; tagX '' = no tag
+            ticksX: 0.70, ticksY: 0.42, ticksR: 0.40, ticksA0: -95, ticksA1: 5, ticksN: 7 },   // tick burst: centre (fraction of the box), radius (x w), angles (deg)
+  build(tl, P, U) {
+    const boot = document.getElementById('boot'), img = document.getElementById('bootImg'), sh = document.getElementById('shadow'),
+          clack = document.getElementById('clack'), tag = document.getElementById('tag'), ticks = document.getElementById('ticks'), tk = document.getElementById('tk');
+    const op = document.getElementById('openImg');
+    img.src = P.boot; op.src = P.open; document.getElementById('clackImg').src = P.clack;
+    const k = P.w / (img.naturalWidth || 996), h = (img.naturalHeight || 810) * k;
+    gsap.set(img, { width: P.w, height: h }); gsap.set(op, { width: (op.naturalWidth || 1080) * k, height: (op.naturalHeight || 810) * k });
+    gsap.set(boot, { left: P.x, top: P.y, width: P.w, height: h, transformOrigin: '50% 100%' });
+    gsap.set(sh, { left: P.x + P.w * 0.04, top: P.y + h * 0.90, width: P.w * 0.96, height: h * 0.15 });
+    gsap.set(clack, { left: P.clackX - P.clackW / 2, top: P.clackY - P.clackW * 0.28, width: P.clackW, rotation: P.clackRot });
+    // ink action ticks around the hit point (hand-drawn wobble)
+    const cx = P.x + P.w * P.ticksX, cy = P.y + h * P.ticksY, R = U.rnd(5);
+    for (let i = 0; i < P.ticksN; i++) {
+      const a = (P.ticksA0 + (P.ticksA1 - P.ticksA0) * i / Math.max(1, P.ticksN - 1)) * Math.PI / 180 + (R() - 0.5) * 0.1,
+            r0 = P.w * P.ticksR + R() * 14, r1 = r0 + 30 + R() * 22;
+      U.svg('path', { d: `M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0 * 0.9} L${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1 * 0.9}`, 'stroke-width': 11 }, tk);
+    }
+    const dir = P.from === 'left' ? -1 : P.from === 'top' ? 0 : 1, land = P.tSnap - P.settle, t0 = land - P.slide;
+    U.event('land', land); U.event('snap', P.tSnap);
+    // ARRIVAL: the OPEN boot slams in from the side (accelerating), tilted into the move, and settles (anticipation)
+    tl.set([boot, sh], { opacity: 1 }, t0);
+    tl.fromTo(boot, { x: dir * 760, y: dir ? 0 : -900, rotation: dir * 10 }, { x: 0, y: 0, rotation: 0, duration: P.slide, ease: 'power4.in', immediateRender: false }, t0);
+    tl.fromTo(sh, { x: dir * 760, opacity: 0.3 }, { x: 0, opacity: 1, duration: P.slide, ease: 'power4.in', immediateRender: false }, t0);
+    tl.to(boot, { scaleX: 0.95, scaleY: 1.03, duration: 0.04 }, land); tl.to(boot, { scaleX: 1, scaleY: 1, duration: 0.18, ease: 'elastic.out(1, 0.45)' }, land + 0.04);
+    U.shake(tl, land, { amp: 7, rot: 0.25, dur: 0.14, zoom: 0.008, seed: 3 });
+    // REACTION on the real event frame: swap open -> closed (the clamp shuts), impact squash + jolt, small bounce
+    tl.set(op, { opacity: 0 }, P.tSnap); tl.set(img, { opacity: 1 }, P.tSnap);
+    tl.to(boot, { scaleX: 0.88, scaleY: 1.07, rotation: -dir * 3.5, x: -dir * 14, duration: 0.05, ease: 'power2.out' }, P.tSnap);
+    tl.to(boot, { scaleX: 1, scaleY: 1, rotation: 0, x: 0, duration: 0.45, ease: 'elastic.out(1.15, 0.32)' }, P.tSnap + 0.05);
+    tl.to(sh, { scaleX: 0.9, duration: 0.05 }, P.tSnap); tl.to(sh, { scaleX: 1, duration: 0.4, ease: 'elastic.out(1.1, 0.4)' }, P.tSnap + 0.05);
+    U.shake(tl, P.tSnap, { amp: P.shake, rot: 0.9, dur: 0.38, zoom: 0.035, seed: 8 });
+    U.flash(tl, P.tSnap, 0.12, 0.08);
+    tl.set(ticks, { opacity: 1 }, P.tSnap);
+    tl.fromTo(tk, { scale: 0.7, svgOrigin: `${cx} ${cy}` }, { scale: 1.06, svgOrigin: `${cx} ${cy}`, duration: 0.10, ease: 'power3.out', immediateRender: false }, P.tSnap);
+    tl.to(tk, { scale: 1, svgOrigin: `${cx} ${cy}`, duration: 0.2 }, P.tSnap + 0.10);
+    tl.to(ticks, { opacity: 0, duration: 0.15 }, P.tSnap + 0.75);
+    tl.set(clack, { opacity: 1 }, P.tSnap + 1 / 30);
+    tl.fromTo(clack, { scale: 1.75, rotation: P.clackRot - 8 }, { scale: 1, rotation: P.clackRot, duration: 0.16, ease: 'back.out(2.2)', immediateRender: false }, P.tSnap + 1 / 30);
+    U.onFrame((t) => { if (t > P.tSnap + 0.2) gsap.set(clack, { x: Math.sin(t * 61) * 2.2, y: Math.cos(t * 47) * 2.2 }); });   // trembling hold
+    // HOLD: fine-print tag pops on the toe, the boot creeps
+    if (P.tagX !== '') {
+      gsap.set(tag, { left: P.tagX, top: P.tagY, rotation: P.tagRot, transformOrigin: '20% 50%' });
+      tl.set(tag, { opacity: 1 }, P.tSnap + P.tagT);
+      tl.fromTo(tag, { scale: 0 }, { scale: 1, duration: 0.22, ease: 'back.out(2.4)', immediateRender: false }, P.tSnap + P.tagT);
+    }
+    tl.to(boot, { y: '-=5', duration: Math.max(0.2, window.PROP.dur - P.tSnap - 0.5), ease: 'none' }, P.tSnap + 0.5);
+  },
+};
+</script></body></html>
